@@ -2,6 +2,7 @@
 .idea/
 .kotlin/
 .gradle/
+.release-assets/
 
 **/bin/
 **/obj/
@@ -17,9 +18,12 @@
 
 android/local.properties
 android/.gradle/
+android/tmp-remote-response-test.kt
+android/window_dump.xml
 
 windows/installer/output/
 windows/installer/publish/
+windows/installer/build.cmd
 
 .DS_Store
 Thumbs.db
