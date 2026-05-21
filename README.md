@@ -1,194 +1,136 @@
 # PC-Remote-NET
 
+Remote control for your Windows PC from an Android phone.
+
+PC-Remote-NET lets you wake up a computer, connect to it from home or over the internet, and send the commands you need without heavy enterprise tools or remote desktop suites.
+
+## Downloads
+
+- Latest release page: [Releases](https://github.com/RoXy228/PC-Remote-NET/releases)
+- Android APK: [PC.Remote.NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.1.0/PC.Remote.NET.apk)
+- Windows installer: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.1.0/PCRemoteSetup.exe)
+
+Current ready-to-use files:
+
+- Android package: about 31 MB
+- Windows installer: about 68 MB
+
+---
+
 ## RU
 
 ### Что это
 
-PC-Remote-NET это приложение для удаленного управления компьютером с телефона на Android.
+PC-Remote-NET это связка из Windows-программы и Android-приложения для удалённого управления домашним ПК.
 
-Идея простая:
+Сценарий простой:
 
-- на компьютер ставится Windows-программа
-- на телефон ставится Android-приложение
-- устройства связываются между собой
-- после этого телефон работает как пульт для ПК
+- ставишь Windows-приложение на компьютер;
+- ставишь Android-приложение на телефон;
+- привязываешь телефон через QR;
+- после этого телефон работает как пульт для ПК.
 
-Проект рассчитан не на системных администраторов, а на обычного пользователя, которому нужно включить компьютер, подключиться к нему и отправить нужную команду без сложных корпоративных решений.
+Проект рассчитан на обычного пользователя, которому нужно включить компьютер, проверить, доступен ли он, и отправить нужную команду без сложных корпоративных решений.
 
-### Как это работает в обычных словах
+### Что умеет
 
-На компьютере работает установленная программа. Она ждёт команды от твоего телефона.
+- работать в локальной сети;
+- работать через интернет при нормальной сетевой настройке;
+- включать ПК через Wake-on-LAN;
+- отправлять команды выключения, перезагрузки и таймера;
+- показывать статус компьютера в Android-приложении;
+- управлять доверенными устройствами прямо из Windows-приложения.
 
-Когда ты нажимаешь кнопку в мобильном приложении:
+### Что изменилось в текущей версии
 
-1. телефон отправляет запрос
-2. компьютер получает его через локальную сеть или через интернет
-3. установленная Windows-часть выполняет нужное действие
+- Привязка новых телефонов теперь возможна только пока открыто QR-окно.
+- Для каждого телефона создаётся отдельный доступ, а не один общий секрет на всех.
+- В Windows есть отдельный раздел безопасности со списком доверенных устройств.
+- Можно удалить один телефон или полностью сбросить все привязки.
+- При полном сбросе перевыпускаются ключи и сертификат.
+- Android-клиент стал надёжнее показывать состояние ПК и подключения.
+- Установщик и деинсталлятор на Windows оформлены в стиле самой программы.
 
-Если компьютер выключен, приложение может сначала попытаться включить его через Wake-on-LAN, а уже потом работать с ним дальше.
+### Безопасность простыми словами
 
-### Два режима работы
+В проекте теперь сделан более аккуратный и предсказуемый доступ:
 
-#### 1. Локальная сеть
+- новый телефон нельзя привязать "всегда", только во время активного QR-сеанса;
+- у каждого телефона свой отдельный доступ после успешной привязки;
+- в Windows-приложении видно, какие телефоны доверены и когда они были активны в последний раз;
+- доступ можно отозвать у одного телефона без переустановки всего приложения;
+- телефон проверяет сертификат ПК, а сам канал работает через TLS;
+- секреты на Android сохраняются в защищённом хранилище устройства.
 
-Это самый простой вариант.
+Если нужен внешний доступ, самый спокойный вариант по безопасности это VPN вроде WireGuard или Tailscale. Прямой проброс порта тоже поддерживается, но его нужно настраивать осознанно.
+
+### Как это выглядит в использовании
+
+1. Устанавливаешь программу на Windows.
+2. Открываешь QR в Windows-приложении.
+3. Сканируешь его с телефона.
+4. После успешной привязки телефон получает доступ именно к этому ПК.
+5. Дальше можно работать из локальной сети или через внешний адрес.
+
+### Подключение через локальную сеть и интернет
+
+#### Локальная сеть
+
+Это основной и самый простой режим.
 
 Он подходит, когда:
 
-- телефон и компьютер подключены к одному роутеру
-- оба устройства находятся в одной домашней сети
+- телефон и компьютер подключены к одному роутеру;
+- оба устройства находятся в одной домашней сети.
 
-В этом режиме приложение работает через локальный IP-адрес компьютера, например `192.168.0.100`.
+В этом режиме приложение подключается к локальному IP компьютера и обычно работает стабильнее всего.
 
-Плюс этого режима в том, что он проще и стабильнее.  
-Ничего не нужно открывать наружу в интернет.
+#### Через интернет
 
-#### 2. Через интернет
+Этот режим нужен, если ты хочешь управлять ПК вне дома.
 
-Этот режим нужен, если ты хочешь управлять своим ПК не из дома, а из любой точки.
+Обычно для этого нужны:
 
-В этом случае приложение подключается к твоему роутеру через внешний адрес, а роутер уже перенаправляет запрос на нужный компьютер внутри дома.
+- белый внешний IP или DDNS;
+- проброс нужного порта на роутере;
+- корректно настроенный Wake-on-LAN, если нужен запуск выключенного ПК.
 
-Для этого обычно нужны:
+Если провайдер использует CGNAT, прямой внешний доступ может не работать даже при правильной настройке роутера. В таком случае лучше смотреть в сторону VPN.
 
-- белый внешний IP-адрес
-- проброс порта на роутере
-- правильная настройка Wake-on-LAN
+### Статусы на Android
 
-### Что такое проброс порта
+В приложении есть трёхсостоячный индикатор:
 
-Если объяснить совсем просто, проброс порта говорит роутеру:
+- красный: ПК недоступен;
+- жёлтый: сам компьютер в сети виден, но сервис PC Remote не ответил;
+- зелёный: Windows-часть отвечает и готова принимать команды.
 
-> "Когда команда приходит из интернета на определённый порт, отправь её вот этому компьютеру внутри сети."
+### Скриншоты
 
-Без этого роутер не понимает, какому именно устройству внутри дома нужно передать внешний запрос.
+Главное окно на Windows с новым разделом безопасности и доверенными устройствами.
 
-Для PC-Remote-NET это важно, если ты хочешь:
+![Главный экран Windows](./docs/screenshots/desktop-main-ru.png)
 
-- включать ПК через интернет
-- отправлять команды не из локальной сети, а извне
+Главный экран Android-приложения.
 
-### Что такое белый внешний IP
+![Главный экран Android](./docs/screenshots/android-home-ru.jpg)
 
-Белый внешний IP это настоящий публичный адрес твоего интернета, который виден снаружи.
+Экран управления на Android.
 
-Если он есть, твой роутер можно найти из интернета напрямую.  
-Именно это и нужно для нормального внешнего доступа к домашнему ПК.
+![Экран управления Android](./docs/screenshots/android-control-ru.jpg)
 
-Примерно это выглядит так:
+Экран настроек на Android.
 
-- у тебя дома есть роутер
-- провайдер выдаёт ему внешний IP
-- приложение подключается к этому адресу
-- роутер пересылает команду на твой ПК
+![Экран настроек Android](./docs/screenshots/android-settings-ru.jpg)
 
-### Что такое CGNAT
+### Что скачивать обычному пользователю
 
-CGNAT это ситуация, когда провайдер не даёт тебе настоящий внешний IP, а сажает сразу много клиентов за один общий адрес.
+Если тебе не нужны исходники, скачивай готовые файлы из Releases:
 
-Для пользователя это означает следующее:
+- Android: [PC.Remote.NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.1.0/PC.Remote.NET.apk)
+- Windows: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.1.0/PCRemoteSetup.exe)
 
-- интернет дома работает
-- сайты открываются
-- но подключиться к своему дому снаружи напрямую нельзя
-
-Именно поэтому при CGNAT часто не работают:
-
-- проброс портов
-- прямой доступ к домашнему ПК из интернета
-- Wake-on-LAN через внешний адрес
-
-Если коротко:  
-при CGNAT роутер у тебя дома может быть настроен правильно, но извне до него всё равно невозможно достучаться напрямую.
-
-### Что такое DDNS
-
-DDNS это способ привязать постоянное доменное имя к твоему внешнему IP-адресу.
-
-Это нужно, если провайдер меняет внешний IP время от времени.
-
-Тогда вместо того чтобы каждый раз искать новый адрес, ты используешь один и тот же домен, например:
-
-- `myhome.ddns.net`
-
-Смысл очень простой:
-
-- провайдер поменял IP
-- DDNS обновил привязку
-- приложение продолжает использовать то же доменное имя
-
-DDNS полезен только тогда, когда у тебя вообще есть белый внешний IP.  
-Если у тебя CGNAT, один только DDNS проблему не решит.
-
-### Wake-on-LAN простыми словами
-
-Wake-on-LAN позволяет отправить специальный сетевой сигнал, чтобы компьютер включился.
-
-Но для этого недостаточно просто поставить приложение.  
-Должны совпасть сразу несколько условий:
-
-- функция Wake-on-LAN включена в BIOS/UEFI
-- сетевая карта в Windows разрешает пробуждение
-- компьютер подключён по Ethernet, а не по Wi-Fi
-- роутер настроен корректно
-
-Если одно из этих условий не выполнено, включение по сети может не работать даже при правильном приложении.
-
-### Что умеет проект
-
-- связывать телефон и компьютер
-- работать внутри одной сети
-- работать через интернет при правильной сетевой настройке
-- отправлять команды на ПК
-- использовать фоновую Windows-службу для выполнения действий
-- использовать Wake-on-LAN для включения компьютера
-
-### Как это выглядит
-
-Главный экран на ПК.  
-Здесь показывается состояние службы, сетевые параметры и кнопка для показа QR-кода, через который привязывается телефон.
-
-![Главный экран на ПК](./docs/screenshots/desktop-main.png)
-
-Главный экран Android-приложения.  
-На этом экране отображается привязанный компьютер и быстрый переход к управлению или настройкам.
-
-![Главный экран Android](./docs/screenshots/android-home.jpg)
-
-Экран настроек на Android.  
-Здесь задаются внешний IP или DDNS, локальный IP, имя ПК, а также включаются локальный режим и Wake-on-LAN.
-
-![Настройки Android](./docs/screenshots/android-settings.jpg)
-
-Встроенный гайд на Android.  
-Это отдельный экран с визуальной инструкцией по локальной сети, внешнему доступу и базовой сетевой настройке.
-
-![Гайд на Android](./docs/screenshots/android-guide.jpg)
-
-### Как проект устроен без лишней технички
-
-Внутри есть три части:
-
-- `Windows Client` — видимая программа на компьютере
-- `Windows Service` — фоновая часть, которая реально выполняет команды
-- `Android Client` — мобильное приложение
-
-Пользователю не нужно вникать в код.  
-Важно понимать только одно: мобильное приложение отправляет запрос, а Windows-часть принимает его и делает нужное действие на компьютере.
-
-### Загрузка
-
-Для обычного пользователя правильнее скачивать готовые сборки через GitHub Releases, а не из исходников репозитория.
-
-Там должны лежать:
-
-- Android APK
-- Windows installer
-
-Актуальные файлы для скачивания:
-
-- Android: [PC.Remote.NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v0.1.0/PC.Remote.NET.apk)
-- Windows: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v0.1.0/PCRemoteSetup.exe)
+Windows-установщик уже включает всё нужное для запуска программы на ПК. Отдельно искать runtime обычному пользователю не нужно.
 
 ---
 
@@ -196,186 +138,113 @@ Wake-on-LAN позволяет отправить специальный сет�
 
 ### What It Is
 
-PC-Remote-NET is an application for controlling a computer remotely from an Android phone.
+PC-Remote-NET is a Windows plus Android setup for controlling a home PC remotely.
 
-The idea is simple:
+The flow is simple:
 
-- install the Windows app on the computer
-- install the Android app on the phone
-- link the devices together
-- use the phone as a remote control for the PC
+- install the Windows app on the computer;
+- install the Android app on the phone;
+- pair the phone with a QR code;
+- use the phone as a remote control for the PC.
 
-This project is aimed at normal users, not system administrators. It is meant for someone who wants to wake up a computer, connect to it, and send commands without using heavy enterprise tools.
+This project is aimed at normal users who want to wake up a computer, check whether it is reachable, and send a command without dealing with heavy enterprise solutions.
 
-### How It Works in Simple Terms
+### What It Can Do
 
-The installed Windows side runs on the computer and waits for commands from the phone.
+- work inside a local network;
+- work over the internet when the network is configured correctly;
+- wake a PC through Wake-on-LAN;
+- send shutdown, reboot, and timer commands;
+- show PC availability inside the Android app;
+- manage trusted devices from the Windows app.
 
-When you press a button in the mobile app:
+### What Changed In The Current Version
 
-1. the phone sends a request
-2. the computer receives it through the local network or through the internet
-3. the Windows side performs the requested action
+- New phones can be paired only while the QR window is open.
+- Each phone now gets its own access instead of sharing one long-term secret.
+- Windows now includes a dedicated security page with trusted devices.
+- You can remove one phone or reset every pairing at once.
+- A full reset rotates keys and the certificate.
+- The Android client now reports PC and service status more reliably.
+- The Windows installer and uninstaller now match the main app style.
 
-If the computer is powered off, the app can first try to wake it up through Wake-on-LAN and then continue working with it.
+### Security In Plain Terms
 
-### Two Connection Modes
+The current version is much more predictable and controlled:
 
-#### 1. Local Network
+- a new phone cannot pair at any time, only during an active QR session;
+- every phone gets its own access after a successful pairing;
+- the Windows app shows which phones are trusted and when they were last active;
+- access can be revoked for one phone without reinstalling everything;
+- the phone validates the PC certificate and the channel itself uses TLS;
+- Android secrets are stored in the device's secure storage.
 
-This is the easiest mode.
+If you want internet access, the safest everyday option is a VPN such as WireGuard or Tailscale. Direct port forwarding is still possible, but it should be configured carefully.
 
-It is used when:
+### Typical User Flow
 
-- the phone and the computer are connected to the same router
-- both devices are inside the same home network
+1. Install the Windows app.
+2. Open the QR window in Windows.
+3. Scan it from the phone.
+4. After a successful pairing, the phone gets access to that specific PC.
+5. Then you can use it either on the local network or through an external address.
 
-In this mode, the app connects through the computer's local IP address, such as `192.168.0.100`.
+### Local Network And Internet Access
 
-This is the simplest and most reliable setup because nothing has to be exposed to the internet.
+#### Local Network
 
-#### 2. Through the Internet
+This is the main and easiest mode.
 
-This mode is needed if you want to control your PC while you are away from home.
+It fits when:
 
-In that case, the app connects to your router through an external address, and the router forwards the request to the correct computer inside your home network.
+- the phone and the PC are connected to the same router;
+- both devices are inside the same home network.
 
-This usually requires:
+In this mode the app connects to the computer's local IP address and usually gives the smoothest experience.
 
-- a public external IP address
-- port forwarding on the router
-- proper Wake-on-LAN setup
+#### Through The Internet
 
-### What Port Forwarding Means
+This mode is for controlling the PC while you are away from home.
 
-In simple words, port forwarding tells your router:
+You usually need:
 
-> "When something arrives from the internet on this port, send it to this specific computer inside the network."
+- a public external IP or DDNS;
+- router port forwarding;
+- a correct Wake-on-LAN setup if you want to turn on a powered-off PC.
 
-Without that, the router does not know which device inside your home should receive the incoming request.
+If your provider uses CGNAT, direct outside access may fail even when the router itself is configured correctly. In that case, a VPN approach is usually the better choice.
 
-For PC-Remote-NET, this matters if you want to:
+### Android Status Colors
 
-- wake up the PC over the internet
-- send commands from outside your local network
+The Android app uses a three-state indicator:
 
-### What a Public External IP Is
+- red: the PC is unreachable;
+- yellow: the host is visible on the network, but the PC Remote service did not answer;
+- green: the Windows side answered and is ready to receive commands.
 
-A public external IP is a real internet-facing address assigned to your connection.
+### Screenshots
 
-If you have one, your router can be reached directly from the internet.  
-That is what makes direct remote access possible.
+Main Windows screen with the new security section and trusted devices.
 
-The rough idea is:
+![Main Windows screen](./docs/screenshots/desktop-main-en.png)
 
-- your router gets an external IP from the provider
-- the app connects to that address
-- the router passes the request to the PC inside your home
+Main Android screen.
 
-### What CGNAT Is
+![Main Android screen](./docs/screenshots/android-home-en.jpg)
 
-CGNAT means your provider does not give you a real public IP and instead places many customers behind one shared external address.
+Android control screen.
 
-For the user, that usually means:
+![Android control screen](./docs/screenshots/android-control-en.jpg)
 
-- the home internet works normally
-- websites open as usual
-- but direct incoming access from the internet is not available
+Android settings screen.
 
-Because of that, CGNAT often breaks:
+![Android settings screen](./docs/screenshots/android-settings-en.jpg)
 
-- port forwarding
-- direct access to a home PC from outside
-- Wake-on-LAN through an external address
+### What A Normal User Should Download
 
-In short:  
-with CGNAT, your router may be configured correctly, but outside devices still cannot reach it directly.
+If you do not need the source code, use the ready-made files from Releases:
 
-### What DDNS Is
+- Android: [PC.Remote.NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.1.0/PC.Remote.NET.apk)
+- Windows: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.1.0/PCRemoteSetup.exe)
 
-DDNS is a way to bind a permanent domain name to your changing external IP address.
-
-This is useful when your provider changes your public IP from time to time.
-
-Instead of checking the new address every time, you use one domain name, for example:
-
-- `myhome.ddns.net`
-
-The idea is simple:
-
-- your provider changes the IP
-- DDNS updates the domain mapping
-- the app keeps using the same host name
-
-DDNS is useful only if you actually have a public external IP.  
-If you are behind CGNAT, DDNS alone will not solve the problem.
-
-### Wake-on-LAN in Simple Terms
-
-Wake-on-LAN lets a device send a special network signal that turns the computer on.
-
-But installing the app alone is not enough.  
-Several things must be set correctly:
-
-- Wake-on-LAN must be enabled in BIOS/UEFI
-- the network adapter in Windows must allow wake events
-- the computer should use Ethernet instead of Wi-Fi
-- the router should be configured correctly
-
-If one of these conditions is missing, waking the PC over the network may fail even if the app itself is fine.
-
-### What the Project Does
-
-- links a phone and a computer
-- works inside one local network
-- works through the internet when the network is configured correctly
-- sends commands to the PC
-- uses a background Windows service to perform actions
-- supports Wake-on-LAN for turning the computer on
-
-### What It Looks Like
-
-Main Windows screen.  
-This screen shows the service status, network information, and the QR action used to link the phone.
-
-![Main Windows screen](./docs/screenshots/desktop-main.png)
-
-Main Android screen.  
-This is the starting screen where the linked PC is shown and the user can move to control or settings.
-
-![Main Android screen](./docs/screenshots/android-home.jpg)
-
-Android settings screen.  
-This is where the user enters external IP or DDNS, local IP, PC name, and enables local mode and Wake-on-LAN.
-
-![Android settings screen](./docs/screenshots/android-settings.jpg)
-
-Built-in Android guide.  
-This screen explains local mode, internet mode, and the basic network setup flow in a visual way.
-
-![Built-in Android guide](./docs/screenshots/android-guide.jpg)
-
-### High-Level Structure
-
-There are three main parts inside the project:
-
-- `Windows Client` — the visible app on the computer
-- `Windows Service` — the background part that actually performs commands
-- `Android Client` — the mobile application
-
-The user does not need to understand the source code.  
-The key idea is simple: the mobile app sends the request, and the Windows side receives it and performs the action on the computer.
-
-### Downloads
-
-For normal users, the correct way to get the application is through GitHub Releases rather than through raw repository files.
-
-That is where the project should provide:
-
-- Android APK
-- Windows installer
-
-Current download files:
-
-- Android: [PC.Remote.NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v0.1.0/PC.Remote.NET.apk)
-- Windows: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v0.1.0/PCRemoteSetup.exe)
+The Windows installer already contains everything needed to run the application on the PC, so normal users do not need to hunt for a separate runtime.
