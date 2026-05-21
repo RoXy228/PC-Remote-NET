@@ -1,7 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.WindowsServices;
+using PCRemote.Core.Localization;
 using PCRemote.Service;
+
+LocalizationManager.Initialize();
 
 var builder = Host.CreateApplicationBuilder(args);
 

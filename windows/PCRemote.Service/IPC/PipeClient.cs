@@ -1,19 +1,18 @@
-﻿using System.IO.Pipes;
+using System.IO.Pipes;
 using System.Text;
+using PCRemote.Core.Models;
 
 namespace PCRemote.Service.IPC;
 
 public static class PipeClient
 {
-    private const string PipeName = "PCRemotePipe";
-
     public static void Send(string command)
     {
         try
         {
             using var client = new NamedPipeClientStream(
                 ".",
-                PipeName,
+                ServicePipeNames.CommandPipe,
                 PipeDirection.Out);
 
             client.Connect(1000);
@@ -23,7 +22,6 @@ public static class PipeClient
         }
         catch
         {
-
         }
     }
 }

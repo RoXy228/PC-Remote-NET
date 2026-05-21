@@ -15,8 +15,15 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
+import com.pc.pcremotenet.R
 import com.pc.pcremotenet.data.AppPrefs
+import com.pc.pcremotenet.network.NetworkClient
+import com.pc.pcremotenet.network.getErrorMessage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.Executors
 import android.widget.Toast
 
@@ -31,6 +38,8 @@ fun QrScannerScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val executor = remember { Executors.newSingleThreadExecutor() }
+    val scope = rememberCoroutineScope()
+    val scanHandled = remember { AtomicBoolean(false) }
 
     val hasCameraPermission =
         ContextCompat.checkSelfPermission(
@@ -92,23 +101,64 @@ fun QrScannerScreen(
                                         val externalIp = obj.getString("external_ip")
                                         val localIp = obj.getString("local_ip")
                                         val port = obj.getInt("port")
-                                        val key = obj.getString("key")
+                                        val pairingKey = obj.optString("pairing_key")
+                                        val tlsFingerprint = obj.optString("tls_fingerprint", "")
                                         val mac = obj.getString("mac")
 
-                                        prefs.setExternalIp(externalIp)
-                                        prefs.setLocalIp(localIp)
-                                        prefs.setAesKey(key)
-                                        prefs.port = port
-                                        prefs.pcMac = mac
-                                        prefs.setWolEnabled(true)
+                                        if (pairingKey.isBlank()) {
+                                            continue
+                                        }
 
-                                        Toast.makeText(
-                                            context,
-                                            "ПК успешно привязан",
-                                            Toast.LENGTH_LONG
-                                        ).show()
+                                        if (!scanHandled.compareAndSet(false, true)) {
+                                            continue
+                                        }
 
-                                        onFinished()
+                                        val pairingHosts =
+                                            buildPairingHosts(localIp, externalIp)
+
+                                        scope.launch {
+                                            val response = withContext(Dispatchers.IO) {
+                                                NetworkClient.sendToHosts(
+                                                    context,
+                                                    pairingHosts,
+                                                    port,
+                                                    pairingKey,
+                                                    tlsFingerprint,
+                                                    "PAIR",
+                                                    prefs
+                                                )
+                                            }
+
+                                            if (response?.Ok == true) {
+                                                val deviceTransportKey =
+                                                    NetworkClient.extractTransportKey(response)
+                                                        ?: pairingKey
+
+                                                prefs.setExternalIp(externalIp)
+                                                prefs.setLocalIp(localIp)
+                                                prefs.setAesKey(deviceTransportKey)
+                                                prefs.setTlsFingerprint(tlsFingerprint)
+                                                prefs.port = port
+                                                prefs.pcMac = mac
+                                                prefs.setWolEnabled(true)
+
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.toast_pc_linked),
+                                                    Toast.LENGTH_LONG
+                                                ).show()
+
+                                                onFinished()
+                                            } else {
+                                                scanHandled.set(false)
+
+                                                Toast.makeText(
+                                                    context,
+                                                    getErrorMessage(context, response),
+                                                    Toast.LENGTH_LONG
+                                                ).show()
+                                            }
+                                        }
 
                                     } catch (_: Exception) {}
 
@@ -142,4 +192,21 @@ fun QrScannerScreen(
             previewView
         }
     )
+}
+
+private fun buildPairingHosts(
+    localIp: String,
+    externalIp: String
+): List<String> {
+    return buildList {
+        if (localIp.isNotBlank()) {
+            add(localIp)
+        }
+
+        if (externalIp.isNotBlank() &&
+            !externalIp.equals(localIp, ignoreCase = true)
+        ) {
+            add(externalIp)
+        }
+    }
 }

@@ -1,32 +1,34 @@
 #define MyAppName "PC Remote"
+#define MyAppId "{{C54B8E67-ACF2-4C5A-B7C7-2F9C9C45E000}"
 #define MyAppExeName "PCRemote.exe"
 #define MyServiceExeName "PCRemote.Service.exe"
+#define MyUninstallHostExeName "PCRemote.UninstallHost.exe"
 #define MyServiceName "PCRemoteService"
-#define MyAppVersion "1.0.1"
-
+#define MyAppVersion "1.1"
+#define MyUninstallRegKey "Software\Microsoft\Windows\CurrentVersion\Uninstall\{C54B8E67-ACF2-4C5A-B7C7-2F9C9C45E000}_is1"
 [Setup]
-AppId={{C54B8E67-ACF2-4C5A-B7C7-2F9C9C45E000}
+AppId={#MyAppId}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 
-DefaultDirName={pf}\PC Remote
+DefaultDirName={commonpf}\PC Remote
 DefaultGroupName=PC Remote
 
 OutputDir=output
-OutputBaseFilename=PCRemoteSetup
+OutputBaseFilename=PCRemoteInnerSetup
 
 Compression=lzma
 SolidCompression=yes
-WizardStyle=modern
 
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesInstallIn64BitMode=x64os
 PrivilegesRequired=admin
 
 SetupIconFile=icon.ico
 SetupLogging=yes
-
+UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 
@@ -55,7 +57,7 @@ Name: "{commondesktop}\PC Remote"; Filename: "{app}\{#MyAppExeName}"
 
 [Run]
 
-Filename: "{app}\{#MyAppExeName}"; Flags: nowait postinstall runascurrentuser
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait postinstall runascurrentuser skipifsilent
 
 
 ; =====================================================
@@ -73,22 +75,12 @@ Flags: runhidden
 
 [UninstallRun]
 
-Filename: "taskkill.exe"; Parameters: "/IM {#MyAppExeName} /F"; Flags: runhidden
+Filename: "taskkill.exe"; Parameters: "/IM {#MyAppExeName} /F"; Flags: runhidden; RunOnceId: "StopPCRemoteApp"
 
-Filename: "sc.exe"; Parameters: "stop {#MyServiceName}"; Flags: runhidden
-Filename: "sc.exe"; Parameters: "delete {#MyServiceName}"; Flags: runhidden
+Filename: "sc.exe"; Parameters: "stop {#MyServiceName}"; Flags: runhidden; RunOnceId: "StopPCRemoteService"
+Filename: "sc.exe"; Parameters: "delete {#MyServiceName}"; Flags: runhidden; RunOnceId: "DeletePCRemoteService"
 
-Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""PCRemote"""; Flags: runhidden
-
-; =====================================================
-; Reestr
-; =====================================================
-
-[Registry]
-
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
-ValueName: "PCRemote"; Flags: uninsdeletevalue
-
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""PCRemote"""; Flags: runhidden; RunOnceId: "DeletePCRemoteFirewallRule"
 
 [InstallDelete]
 
@@ -99,11 +91,6 @@ Type: files; Name: "{app}\PCRemote.Service.exe"
 ; =====================================================
 
 [Code]
-
-var
-  VpnWarnPage: TWizardPage;
-  VpnCheckBox: TNewCheckBox;
-
 
 function ServiceExists(ServiceName: string): Boolean;
 var
@@ -118,12 +105,9 @@ procedure StopAndDeleteService(ServiceName: string);
 var
   ResultCode: Integer;
 begin
-
   Exec('sc.exe','stop "' + ServiceName + '"','',SW_HIDE,ewWaitUntilTerminated,ResultCode);
   Sleep(1000);
-
   Exec('sc.exe','delete "' + ServiceName + '"','',SW_HIDE,ewWaitUntilTerminated,ResultCode);
-
 end;
 
 
@@ -132,7 +116,6 @@ var
   ResultCode: Integer;
   SvcPath: string;
 begin
-
   SvcPath := ExpandConstant('{app}\{#MyServiceExeName}');
 
   if ServiceExists('{#MyServiceName}') then
@@ -155,89 +138,52 @@ begin
     ewWaitUntilTerminated,
     ResultCode
   );
-  
-  Exec(
-  'sc.exe',
-  'failure {#MyServiceName} reset= 0 actions= restart/5000/restart/5000/restart/5000',
-  '',
-  SW_HIDE,
-  ewWaitUntilTerminated,
-  ResultCode
-);
 
+  Exec(
+    'sc.exe',
+    'failure {#MyServiceName} reset= 0 actions= restart/5000/restart/5000/restart/5000',
+    '',
+    SW_HIDE,
+    ewWaitUntilTerminated,
+    ResultCode
+  );
+end;
+
+
+procedure ConfigureCustomUninstallShell();
+var
+  UninstallString: string;
+  QuietUninstallString: string;
+begin
+  UninstallString := '"' + ExpandConstant('{app}\{#MyUninstallHostExeName}') + '"';
+  QuietUninstallString := '"' + ExpandConstant('{uninstallexe}') + '" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART';
+
+  RegWriteStringValue(HKLM64, '{#MyUninstallRegKey}', 'UninstallString', UninstallString);
+  RegWriteStringValue(HKLM64, '{#MyUninstallRegKey}', 'QuietUninstallString', QuietUninstallString);
 end;
 
 
 function InitializeSetup(): Boolean;
 begin
-
   if ServiceExists('{#MyServiceName}') then
     StopAndDeleteService('{#MyServiceName}');
 
   Result := True;
-
 end;
 
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-
   if CurStep = ssPostInstall then
+  begin
     CreateAndStartService();
-
-end;
-
-procedure VpnCheckChanged(Sender: TObject);
-begin
-  WizardForm.NextButton.Enabled := VpnCheckBox.Checked;
+    ConfigureCustomUninstallShell();
+  end;
 end;
 
 
-procedure CurPageChanged(CurPageID: Integer);
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-
-  if Assigned(VpnWarnPage) and (CurPageID = VpnWarnPage.ID) then
-    WizardForm.NextButton.Enabled := VpnCheckBox.Checked
-  else
-    WizardForm.NextButton.Enabled := True;
-
-end;
-
-
-procedure CreateVpnWarningPage;
-var
-  Text: TNewStaticText;
-begin
-
-  VpnWarnPage :=
-    CreateCustomPage(
-      wpWelcome,
-      'Важно перед использованием',
-      'VPN / Proxy могут мешать работе сервера'
-    );
-
-  Text := TNewStaticText.Create(VpnWarnPage);
-  Text.Parent := VpnWarnPage.Surface;
-  Text.Width := VpnWarnPage.SurfaceWidth;
-  Text.Height := ScaleY(140);
-  Text.WordWrap := True;
-
-  Text.Caption :=
-    'Использование VPN или Proxy может мешать подключению.' + #13#10 +
-    'Это касается и мобильного клиента.' + #13#10#13#10 +
-    'Перед использованием рекомендуется отключить VPN.';
-
-  VpnCheckBox := TNewCheckBox.Create(VpnWarnPage);
-  VpnCheckBox.Parent := VpnWarnPage.Surface;
-  VpnCheckBox.Caption := 'Я понимаю возможные ограничения';
-  VpnCheckBox.Width := VpnWarnPage.SurfaceWidth;
-  VpnCheckBox.Top := Text.Top + Text.Height + ScaleY(10);
-  VpnCheckBox.OnClick := @VpnCheckChanged;
-
-end;
-
-
-procedure InitializeWizard;
-begin
-  CreateVpnWarningPage;
+  if CurUninstallStep = usUninstall then
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'PCRemote');
 end;

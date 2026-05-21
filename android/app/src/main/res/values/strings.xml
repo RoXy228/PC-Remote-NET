@@ -1,3 +1,80 @@
 <resources>
+
     <string name="app_name">PC Remote NET</string>
+    <string name="default_pc_name">My PC</string>
+
+    <string name="home_title">PC REMOTE</string>
+    <string name="home_pc_not_linked">PC not linked</string>
+    <string name="home_tap_to_control">Tap to control</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_bind_pc_qr">Pair PC with QR</string>
+    <string name="settings_external_ip">External IP / DDNS</string>
+    <string name="settings_public_ip_hint">This doesn\'t look like a public IP</string>
+    <string name="settings_local_ip">Local IP</string>
+    <string name="settings_pc_name">PC name</string>
+    <string name="settings_use_local_network">Use local network</string>
+    <string name="settings_wol">Wake-on-LAN</string>
+    <string name="settings_instruction">Setup guide</string>
+    <string name="settings_save">Save</string>
+
+    <string name="control_title">PC Control</string>
+    <string name="control_power_on">Turn on PC</string>
+    <string name="control_link_first">Pair your PC with QR first</string>
+    <string name="control_lock">Lock</string>
+    <string name="control_screen_off">Turn off monitor</string>
+    <string name="control_reboot">Reboot</string>
+    <string name="control_shutdown">Turn off</string>
+    <string name="control_timer">Timer</string>
+    <string name="control_minutes">Minutes</string>
+    <string name="control_back">Back</string>
+
+    <string name="timer_start">Start</string>
+    <string name="timer_cancel">Cancel</string>
+
+    <string name="snackbar_wol_sent">Wake-on-LAN packet sent</string>
+    <string name="snackbar_lock_sent">Lock command sent</string>
+    <string name="snackbar_monitor_sent">Monitor off command sent</string>
+    <string name="snackbar_reboot_sent">Reboot command sent</string>
+    <string name="snackbar_shutdown_sent">Shutdown command sent</string>
+    <string name="snackbar_timer_sent">Shutdown timer started</string>
+    <string name="snackbar_timer_cancelled">Timer cancelled</string>
+
+    <string name="toast_connection_error">Connection error</string>
+    <string name="toast_invalid_key">Invalid key</string>
+    <string name="toast_pc_linked">PC paired successfully</string>
+    <string name="toast_pair_again">Pair your PC with QR again</string>
+    <string name="toast_pairing_window_closed">Pairing window is closed or expired</string>
+    <string name="toast_camera_permission_required">
+        Camera permission is required to scan QR codes
+    </string>
+
+    <string name="toast_pc_locked">PC locked</string>
+    <string name="toast_monitor_off">Monitor turned off</string>
+    <string name="toast_rebooting">PC is rebooting</string>
+    <string name="toast_shutting_down">PC is turning off</string>
+    <string name="toast_timer_cancelled">Timer cancelled</string>
+
+    <string name="snackbar_connection_error">
+    Connection error
+    </string>
+
+    <string name="snackbar_unknown_error">
+    Unknown error
+    </string>
+
+    <string name="snackbar_no_internet">
+    No internet connection
+    </string>
+
+    <plurals name="toast_timer_set">
+        <item quantity="one">
+            Shutdown timer set for %d minute
+        </item>
+
+        <item quantity="other">
+            Shutdown timer set for %d minutes
+        </item>
+    </plurals>
+
 </resources>

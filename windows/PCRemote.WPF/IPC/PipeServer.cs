@@ -1,16 +1,18 @@
-﻿using System.IO;
+using System.IO;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using PCRemote.Core.Logging;
+using PCRemote.Core.Models;
 using WpfApp = System.Windows.Application;
 
 namespace PCRemote.WPF.IPC;
 
 public class PipeServer
 {
-    private const string PipeName = "PCRemotePipe";
+    private readonly FileLogger _logger = new();
 
     [DllImport("user32.dll")]
     private static extern bool LockWorkStation();
@@ -32,23 +34,62 @@ public class PipeServer
         {
             while (true)
             {
-                using var server = new NamedPipeServerStream(
-                    PipeName,
-                    PipeDirection.In);
+                try
+                {
+                    using var server = new NamedPipeServerStream(
+                        ServicePipeNames.CommandPipe,
+                        PipeDirection.In);
 
-                await server.WaitForConnectionAsync();
+                    await server.WaitForConnectionAsync();
 
-                using var reader = new StreamReader(server, Encoding.UTF8);
-                var command = await reader.ReadToEndAsync();
+                    using var reader = new StreamReader(server, Encoding.UTF8);
+                    var command = await reader.ReadToEndAsync();
 
-                Execute(command);
+                    Execute(command);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError($"Command pipe error: {ex}");
+                    await Task.Delay(1000);
+                }
             }
         });
     }
 
     private void Execute(string command)
     {
-        switch (command.ToUpper())
+        if (command.StartsWith(ServicePipeEvents.PairedPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            WpfApp.Current?.Dispatcher?.BeginInvoke(() =>
+            {
+                QrWindowManager.CloseIfOpen();
+
+                if (WpfApp.Current.MainWindow is MainWindow mainWindow)
+                    _ = mainWindow.RefreshTrustedDevicesAsync();
+            });
+
+            return;
+        }
+
+        if (command.Equals(ServicePipeEvents.TrustedDevicesChanged, StringComparison.OrdinalIgnoreCase) ||
+            command.Equals(ServicePipeEvents.PairingReset, StringComparison.OrdinalIgnoreCase))
+        {
+            WpfApp.Current?.Dispatcher?.BeginInvoke(() =>
+            {
+                if (command.Equals(ServicePipeEvents.PairingReset, StringComparison.OrdinalIgnoreCase))
+                    QrWindowManager.CloseIfOpen();
+
+                if (WpfApp.Current.MainWindow is MainWindow mainWindow)
+                    _ = mainWindow.RefreshTrustedDevicesAsync();
+            });
+
+            return;
+        }
+
+        if (command.StartsWith("CONNECTED", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        switch (command.ToUpperInvariant())
         {
             case "LOCK":
                 LockWorkStation();
@@ -59,12 +100,6 @@ public class PipeServer
                     WM_SYSCOMMAND,
                     (IntPtr)SC_MONITORPOWER,
                     (IntPtr)2);
-                break;
-            case "CONNECTED":
-                WpfApp.Current?.Dispatcher?.BeginInvoke(() =>
-                {
-                    QrWindowManager.CloseIfOpen();
-                });
                 break;
         }
     }

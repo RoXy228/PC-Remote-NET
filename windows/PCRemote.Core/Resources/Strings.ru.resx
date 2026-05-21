@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ProductName" xml:space="preserve"><value>PC Remote</value></data>
+  <data name="ServiceStatusSectionTitle" xml:space="preserve"><value>Статус службы</value></data>
+  <data name="ServiceStatusChecking" xml:space="preserve"><value>Проверка...</value></data>
+  <data name="ServiceStatusRunning" xml:space="preserve"><value>Работает</value></data>
+  <data name="ServiceStatusStopped" xml:space="preserve"><value>Остановлена</value></data>
+  <data name="ServiceStatusRestarting" xml:space="preserve"><value>Перезапуск службы...</value></data>
+  <data name="ServiceStatusNotInstalled" xml:space="preserve"><value>Служба не установлена</value></data>
+  <data name="RestartButton" xml:space="preserve"><value>Перезапустить</value></data>
+  <data name="StopButton" xml:space="preserve"><value>Остановить</value></data>
+  <data name="NetworkSectionTitle" xml:space="preserve"><value>Сетевые параметры</value></data>
+  <data name="ExternalIpLabel" xml:space="preserve"><value>Внешний IP:</value></data>
+  <data name="LocalIpLabelFormat" xml:space="preserve"><value>Локальный IP: {0}</value></data>
+  <data name="MacAddressLabelFormat" xml:space="preserve"><value>MAC адрес: {0}</value></data>
+  <data name="PortLabelFormat" xml:space="preserve"><value>Порт: {0}</value></data>
+  <data name="InterfaceLabelFormat" xml:space="preserve"><value>Интерфейс: {0}</value></data>
+  <data name="RefreshAction" xml:space="preserve"><value>Обновить</value></data>
+  <data name="SecuritySectionTitle" xml:space="preserve"><value>Безопасность</value></data>
+  <data name="ShowQrButton" xml:space="preserve"><value>Показать QR</value></data>
+  <data name="ResetPairingsButton" xml:space="preserve"><value>Сбросить привязки</value></data>
+  <data name="PairingWindowNotice" xml:space="preserve"><value>Новые устройства можно привязать только пока открыто окно с QR.</value></data>
+  <data name="TrustedDevicesSectionTitle" xml:space="preserve"><value>Доверенные устройства</value></data>
+  <data name="TrustedDevicesEmptyState" xml:space="preserve"><value>Доверенных устройств пока нет.</value></data>
+  <data name="DeviceNameColumnHeader" xml:space="preserve"><value>Устройство</value></data>
+  <data name="FirstPairedColumnHeader" xml:space="preserve"><value>Первая привязка</value></data>
+  <data name="LastAccessColumnHeader" xml:space="preserve"><value>Последний доступ</value></data>
+  <data name="RemoveDeviceButton" xml:space="preserve"><value>Удалить устройство</value></data>
+  <data name="RemoveDeviceConfirmationFormat" xml:space="preserve"><value>Удалить доверенное устройство "{0}"?</value></data>
+  <data name="ResetPairingsConfirmation" xml:space="preserve"><value>Все доверенные устройства будут удалены, а ключ привязки будет сгенерирован заново. Продолжить?</value></data>
+  <data name="SecurityOperationFailedMessage" xml:space="preserve"><value>Не удалось выполнить операцию безопасности.</value></data>
+  <data name="SecurityServiceUnavailableMessage" xml:space="preserve"><value>Служба PCRemote остановлена. Запустите или перезапустите её и попробуйте снова.</value></data>
+  <data name="PairingTimeRemainingFormat" xml:space="preserve"><value>Привязка активна ещё {0}</value></data>
+  <data name="GuideButtonToolTip" xml:space="preserve"><value>Открыть руководство</value></data>
+  <data name="WaitingForNetwork" xml:space="preserve"><value>ожидание сети...</value></data>
+  <data name="NoNetwork" xml:space="preserve"><value>нет сети</value></data>
+  <data name="ExternalIpUnavailableState" xml:space="preserve"><value>недоступен</value></data>
+  <data name="AdminRequiredMessage" xml:space="preserve"><value>Требуются права администратора.</value></data>
+  <data name="ExternalIpUnavailableMessage" xml:space="preserve"><value>Внешний IP недоступен.</value></data>
+  <data name="TrayOpenButton" xml:space="preserve"><value>Открыть</value></data>
+  <data name="TrayRestartServiceButton" xml:space="preserve"><value>Перезапустить службу</value></data>
+  <data name="TrayExitButton" xml:space="preserve"><value>Завершить</value></data>
+  <data name="TrayServiceStatusFormat" xml:space="preserve"><value>Служба: {0}</value></data>
+  <data name="ScanQrTitle" xml:space="preserve"><value>Сканируйте QR</value></data>
+  <data name="CancelButton" xml:space="preserve"><value>Отмена</value></data>
+  <data name="OkButton" xml:space="preserve"><value>OK</value></data>
+  <data name="LanguageSectionTitle" xml:space="preserve"><value>Язык</value></data>
+  <data name="LanguageSelectorLabel" xml:space="preserve"><value>Язык интерфейса</value></data>
+  <data name="LanguageButtonToolTip" xml:space="preserve"><value>Настройки языка</value></data>
+  <data name="LanguageWindowTitle" xml:space="preserve"><value>Настройки языка</value></data>
+  <data name="LanguageOptionFollowSystem" xml:space="preserve"><value>Следовать системе</value></data>
+  <data name="LanguageOptionEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="LanguageOptionRussian" xml:space="preserve"><value>Русский</value></data>
+  <data name="SaveButton" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="NetworkTypeNotFound" xml:space="preserve"><value>Не найден</value></data>
+  <data name="NetworkTypeLan" xml:space="preserve"><value>LAN</value></data>
+  <data name="NetworkTypeWifi" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="ServiceStartedLog" xml:space="preserve"><value>Служба PCRemote запущена.</value></data>
+  <data name="RequestReceivedLogFormat" xml:space="preserve"><value>Получен запрос от {0}</value></data>
+  <data name="InvalidPacketSizeLogFormat" xml:space="preserve"><value>Отклонён пакет недопустимого размера: {0}</value></data>
+  <data name="JsonReceivedLogFormat" xml:space="preserve"><value>Получен JSON: {0}</value></data>
+  <data name="InvalidRequestFormatError" xml:space="preserve"><value>Некорректный формат запроса</value></data>
+  <data name="TooManyFailedAttemptsError" xml:space="preserve"><value>Слишком много неудачных попыток</value></data>
+  <data name="AuthenticationFailedError" xml:space="preserve"><value>Ошибка аутентификации</value></data>
+  <data name="InvalidCommandError" xml:space="preserve"><value>Некорректная команда</value></data>
+  <data name="UnsupportedProtocolVersionError" xml:space="preserve"><value>Неподдерживаемая версия протокола</value></data>
+  <data name="RequestExpiredError" xml:space="preserve"><value>Запрос просрочен</value></data>
+  <data name="ReplayAttackDetectedError" xml:space="preserve"><value>Обнаружена replay-атака</value></data>
+  <data name="PairingNotActiveError" xml:space="preserve"><value>Режим привязки закрыт. Откройте QR-окно и попробуйте снова.</value></data>
+  <data name="UnsupportedVersionLogFormat" xml:space="preserve"><value>Отклонён запрос с неподдерживаемой версией: {0}</value></data>
+  <data name="ExpiredRequestLog" xml:space="preserve"><value>Запрос отклонён: превышено допустимое окно времени.</value></data>
+  <data name="ReplayDetectedLog" xml:space="preserve"><value>Запрос отклонён: повторный nonce.</value></data>
+  <data name="ShutdownScheduledResponseFormat" xml:space="preserve"><value>Выключение через {0} мин.</value></data>
+  <data name="RebootScheduledResponseFormat" xml:space="preserve"><value>Перезагрузка через {0} мин.</value></data>
+  <data name="TimerCancelledResponse" xml:space="preserve"><value>Таймер отменён</value></data>
+  <data name="ShutdownResponse" xml:space="preserve"><value>Выключение</value></data>
+  <data name="RebootResponse" xml:space="preserve"><value>Перезагрузка</value></data>
+  <data name="CommandForwardedResponse" xml:space="preserve"><value>Команда передана агенту</value></data>
+  <data name="ClientHandlingErrorLog" xml:space="preserve"><value>Ошибка при обработке клиента</value></data>
+  <data name="PcAvailableResponse" xml:space="preserve"><value>ПК доступен</value></data>
+  <data name="ErrorPrefix" xml:space="preserve"><value>ОШИБКА</value></data>
+  <data name="UnexpectedUiErrorMessage" xml:space="preserve"><value>Произошла непредвиденная ошибка. Подробности записаны в журнал PCRemote.</value></data>
+</root>

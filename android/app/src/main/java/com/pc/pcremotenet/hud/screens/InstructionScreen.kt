@@ -12,11 +12,17 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun InstructionScreen(onBack: () -> Unit) {
 
     var isLoading by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val assetName = remember(context.resources.configuration.locales[0]) {
+        val language = context.resources.configuration.locales[0]?.language ?: "en"
+        if (language.startsWith("ru")) "index.ru.html" else "index.en.html"
+    }
 
     val alpha by animateFloatAsState(
         targetValue = if (isLoading) 0f else 1f,
@@ -41,7 +47,7 @@ fun InstructionScreen(onBack: () -> Unit) {
                         }
                     }
 
-                    loadUrl("file:///android_asset/PcRemote.html")
+                    loadUrl("file:///android_asset/$assetName")
                 }
             },
             modifier = Modifier

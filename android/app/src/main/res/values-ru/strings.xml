@@ -1,0 +1,112 @@
+<resources>
+
+    <string name="app_name">PC Remote NET</string>
+    <string name="default_pc_name">Мой ПК</string>
+
+    <string name="home_title">PC REMOTE</string>
+    <string name="home_pc_not_linked">ПК не привязан</string>
+    <string name="home_tap_to_control">Нажмите для управления</string>
+
+    <string name="settings_title">Настройки</string>
+    <string name="settings_bind_pc_qr">Привязать ПК по QR</string>
+    <string name="settings_external_ip">Внешний IP / DDNS</string>
+    <string name="settings_public_ip_hint">Это не белый IP</string>
+    <string name="settings_local_ip">Локальный IP</string>
+    <string name="settings_pc_name">Имя ПК</string>
+    <string name="settings_use_local_network">Использовать локальную сеть</string>
+    <string name="settings_wol">Wake-on-LAN</string>
+    <string name="settings_instruction">Инструкция по настройке</string>
+    <string name="settings_save">Сохранить</string>
+
+    <string name="control_title">Управление ПК</string>
+    <string name="control_power_on">Включить ПК</string>
+    <string name="control_link_first">
+        Сначала привяжите ПК через QR
+    </string>
+
+    <string name="control_lock">Заблокировать</string>
+    <string name="control_screen_off">Выключить монитор</string>
+    <string name="control_reboot">Перезагрузка</string>
+    <string name="control_shutdown">Выключить</string>
+    <string name="control_timer">Таймер</string>
+    <string name="control_minutes">Минуты</string>
+    <string name="control_back">Назад</string>
+
+    <string name="timer_start">Запустить</string>
+    <string name="timer_cancel">Отмена</string>
+
+    <string name="snackbar_wol_sent">
+        Сигнал включения отправлен
+    </string>
+
+    <string name="snackbar_lock_sent">
+        Команда блокировки отправлена
+    </string>
+
+    <string name="snackbar_monitor_sent">
+        Команда выключения монитора отправлена
+    </string>
+
+    <string name="snackbar_reboot_sent">
+        Команда перезагрузки отправлена
+    </string>
+
+    <string name="snackbar_shutdown_sent">
+        Команда выключения отправлена
+    </string>
+
+    <string name="snackbar_timer_sent">
+        Таймер выключения запущен
+    </string>
+
+    <string name="snackbar_timer_cancelled">
+        Таймер отменён
+    </string>
+
+    <string name="toast_connection_error">Ошибка соединения</string>
+    <string name="toast_invalid_key">Неверный ключ</string>
+    <string name="toast_pc_linked">ПК успешно привязан</string>
+    <string name="toast_pair_again">Заново привяжите ПК по QR</string>
+    <string name="toast_pairing_window_closed">Окно привязки закрыто или время истекло</string>
+
+    <string name="toast_camera_permission_required">
+        Для сканирования QR нужен доступ к камере
+    </string>
+
+    <string name="toast_pc_locked">ПК заблокирован</string>
+    <string name="toast_monitor_off">Монитор выключен</string>
+    <string name="toast_rebooting">ПК перезагружается</string>
+    <string name="toast_shutting_down">ПК выключается</string>
+    <string name="toast_timer_cancelled">Таймер отменён</string>
+
+    <string name="snackbar_connection_error">
+    Ошибка соединения
+    </string>
+
+    <string name="snackbar_unknown_error">
+    Неизвестная ошибка
+    </string>
+
+    <string name="snackbar_no_internet">
+    Нет подключения к интернету
+    </string>
+
+    <plurals name="toast_timer_set">
+        <item quantity="one">
+            Таймер установлен на %d минуту
+        </item>
+
+        <item quantity="few">
+            Таймер установлен на %d минуты
+        </item>
+
+        <item quantity="many">
+            Таймер установлен на %d минут
+        </item>
+
+        <item quantity="other">
+            Таймер установлен на %d минуты
+        </item>
+    </plurals>
+
+</resources>

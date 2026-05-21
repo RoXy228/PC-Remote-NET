@@ -1,25 +1,33 @@
-﻿using System.Windows;
+using System.Windows;
+using PCRemote.Core.Models;
 
-namespace PCRemote.WPF
+namespace PCRemote.WPF;
+
+public static class QrWindowManager
 {
-    public static class QrWindowManager
+    private static QrWindow? _window;
+
+    public static bool? ShowDialog(
+        Window owner,
+        string externalIp,
+        string localIp,
+        string mac,
+        int port,
+        PairingSessionInfo pairingSession)
     {
-        private static QrWindow? _window;
+        if (_window != null)
+            return false;
 
-        public static void Show(Window owner, string ip, int port)
+        _window = new QrWindow(externalIp, localIp, mac, port, pairingSession)
         {
-            if (_window != null)
-                return;
+            Owner = owner
+        };
+        _window.Closed += (_, _) => _window = null;
+        return _window.ShowDialog();
+    }
 
-            _window = new QrWindow(ip, port);
-            _window.Owner = owner;
-            _window.Closed += (s, e) => _window = null;
-            _window.Show();
-        }
-
-        public static void CloseIfOpen()
-        {
-            _window?.Close();
-        }
+    public static void CloseIfOpen()
+    {
+        _window?.Close();
     }
 }

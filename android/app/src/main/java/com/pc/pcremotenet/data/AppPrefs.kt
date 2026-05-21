@@ -1,13 +1,16 @@
 package com.pc.pcremotenet.data
 
 import android.content.Context
+import com.pc.pcremotenet.R
+import com.pc.pcremotenet.security.SecretStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 class AppPrefs(context: Context) {
 
+    private val appContext = context.applicationContext
     private val prefs =
-        context.getSharedPreferences("pcremote", Context.MODE_PRIVATE)
+        appContext.getSharedPreferences("pcremote", Context.MODE_PRIVATE)
 
     private val _externalIp =
         MutableStateFlow(prefs.getString("external_ip", "") ?: "")
@@ -15,9 +18,14 @@ class AppPrefs(context: Context) {
     val externalIp: StateFlow<String> = _externalIp
 
     private val _aesKey =
-        MutableStateFlow(prefs.getString("aes_key", "") ?: "")
+        MutableStateFlow(loadAesKey())
 
     val aesKey: StateFlow<String> = _aesKey
+
+    private val _tlsFingerprint =
+        MutableStateFlow(prefs.getString("tls_fingerprint", "") ?: "")
+
+    val tlsFingerprint: StateFlow<String> = _tlsFingerprint
 
     private val _wolEnabled =
         MutableStateFlow(prefs.getBoolean("wol_enabled", false))
@@ -36,16 +44,24 @@ class AppPrefs(context: Context) {
     }
 
     fun setAesKey(value: String) {
-        prefs.edit().putString("aes_key", value).apply()
+        SecretStore.putString(appContext, "aes_key", value)
+        prefs.edit().remove("aes_key").apply()
         _aesKey.value = value
+    }
+
+    fun setTlsFingerprint(value: String) {
+        prefs.edit().putString("tls_fingerprint", value).apply()
+        _tlsFingerprint.value = value
     }
 
     fun setWolEnabled(value: Boolean) {
         prefs.edit().putBoolean("wol_enabled", value).apply()
         _wolEnabled.value = value
     }
+    private val defaultPcName = context.getString(R.string.default_pc_name)
+
     private val _pcName =
-        MutableStateFlow(prefs.getString("pc_name", "Мой ПК") ?: "Мой ПК")
+        MutableStateFlow(prefs.getString("pc_name", defaultPcName) ?: defaultPcName)
 
     val pcName: StateFlow<String> = _pcName
 
@@ -76,5 +92,22 @@ class AppPrefs(context: Context) {
     fun setUseLocalIp(value: Boolean) {
         prefs.edit().putBoolean("use_local_ip", value).apply()
         _useLocalIp.value = value
+    }
+
+    private fun loadAesKey(): String {
+        val secureValue = SecretStore.getString(appContext, "aes_key")
+        val legacyValue = prefs.getString("aes_key", "") ?: ""
+
+        if (secureValue.isBlank() && legacyValue.isNotBlank()) {
+            SecretStore.putString(appContext, "aes_key", legacyValue)
+            prefs.edit().remove("aes_key").apply()
+            return legacyValue
+        }
+
+        if (legacyValue.isNotBlank()) {
+            prefs.edit().remove("aes_key").apply()
+        }
+
+        return secureValue
     }
 }

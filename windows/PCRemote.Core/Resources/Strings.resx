@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ProductName" xml:space="preserve"><value>PC Remote</value></data>
+  <data name="ServiceStatusSectionTitle" xml:space="preserve"><value>Service status</value></data>
+  <data name="ServiceStatusChecking" xml:space="preserve"><value>Checking...</value></data>
+  <data name="ServiceStatusRunning" xml:space="preserve"><value>Running</value></data>
+  <data name="ServiceStatusStopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="ServiceStatusRestarting" xml:space="preserve"><value>Restarting service...</value></data>
+  <data name="ServiceStatusNotInstalled" xml:space="preserve"><value>Service is not installed</value></data>
+  <data name="RestartButton" xml:space="preserve"><value>Restart</value></data>
+  <data name="StopButton" xml:space="preserve"><value>Stop</value></data>
+  <data name="NetworkSectionTitle" xml:space="preserve"><value>Network details</value></data>
+  <data name="ExternalIpLabel" xml:space="preserve"><value>External IP:</value></data>
+  <data name="LocalIpLabelFormat" xml:space="preserve"><value>Local IP: {0}</value></data>
+  <data name="MacAddressLabelFormat" xml:space="preserve"><value>MAC address: {0}</value></data>
+  <data name="PortLabelFormat" xml:space="preserve"><value>Port: {0}</value></data>
+  <data name="InterfaceLabelFormat" xml:space="preserve"><value>Interface: {0}</value></data>
+  <data name="RefreshAction" xml:space="preserve"><value>Refresh</value></data>
+  <data name="SecuritySectionTitle" xml:space="preserve"><value>Security</value></data>
+  <data name="ShowQrButton" xml:space="preserve"><value>Show QR</value></data>
+  <data name="ResetPairingsButton" xml:space="preserve"><value>Reset pairings</value></data>
+  <data name="PairingWindowNotice" xml:space="preserve"><value>New devices can pair only while the QR window is open.</value></data>
+  <data name="TrustedDevicesSectionTitle" xml:space="preserve"><value>Trusted devices</value></data>
+  <data name="TrustedDevicesEmptyState" xml:space="preserve"><value>No trusted devices yet.</value></data>
+  <data name="DeviceNameColumnHeader" xml:space="preserve"><value>Device</value></data>
+  <data name="FirstPairedColumnHeader" xml:space="preserve"><value>First paired</value></data>
+  <data name="LastAccessColumnHeader" xml:space="preserve"><value>Last access</value></data>
+  <data name="RemoveDeviceButton" xml:space="preserve"><value>Remove device</value></data>
+  <data name="RemoveDeviceConfirmationFormat" xml:space="preserve"><value>Remove trusted device "{0}"?</value></data>
+  <data name="ResetPairingsConfirmation" xml:space="preserve"><value>This will remove all trusted devices and generate a new pairing key. Continue?</value></data>
+  <data name="SecurityOperationFailedMessage" xml:space="preserve"><value>Security operation failed.</value></data>
+  <data name="SecurityServiceUnavailableMessage" xml:space="preserve"><value>PCRemote service is stopped. Start or restart the service and try again.</value></data>
+  <data name="PairingTimeRemainingFormat" xml:space="preserve"><value>Pairing is active for {0}</value></data>
+  <data name="GuideButtonToolTip" xml:space="preserve"><value>Open guide</value></data>
+  <data name="WaitingForNetwork" xml:space="preserve"><value>waiting for network...</value></data>
+  <data name="NoNetwork" xml:space="preserve"><value>no network</value></data>
+  <data name="ExternalIpUnavailableState" xml:space="preserve"><value>unavailable</value></data>
+  <data name="AdminRequiredMessage" xml:space="preserve"><value>Administrator privileges are required.</value></data>
+  <data name="ExternalIpUnavailableMessage" xml:space="preserve"><value>External IP is unavailable.</value></data>
+  <data name="TrayOpenButton" xml:space="preserve"><value>Open</value></data>
+  <data name="TrayRestartServiceButton" xml:space="preserve"><value>Restart service</value></data>
+  <data name="TrayExitButton" xml:space="preserve"><value>Exit</value></data>
+  <data name="TrayServiceStatusFormat" xml:space="preserve"><value>Service: {0}</value></data>
+  <data name="ScanQrTitle" xml:space="preserve"><value>Scan the QR code</value></data>
+  <data name="CancelButton" xml:space="preserve"><value>Cancel</value></data>
+  <data name="OkButton" xml:space="preserve"><value>OK</value></data>
+  <data name="LanguageSectionTitle" xml:space="preserve"><value>Language</value></data>
+  <data name="LanguageSelectorLabel" xml:space="preserve"><value>Interface language</value></data>
+  <data name="LanguageButtonToolTip" xml:space="preserve"><value>Language settings</value></data>
+  <data name="LanguageWindowTitle" xml:space="preserve"><value>Language settings</value></data>
+  <data name="LanguageOptionFollowSystem" xml:space="preserve"><value>Follow System</value></data>
+  <data name="LanguageOptionEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="LanguageOptionRussian" xml:space="preserve"><value>Russian</value></data>
+  <data name="SaveButton" xml:space="preserve"><value>Save</value></data>
+  <data name="NetworkTypeNotFound" xml:space="preserve"><value>Not found</value></data>
+  <data name="NetworkTypeLan" xml:space="preserve"><value>LAN</value></data>
+  <data name="NetworkTypeWifi" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="ServiceStartedLog" xml:space="preserve"><value>PCRemote service started.</value></data>
+  <data name="RequestReceivedLogFormat" xml:space="preserve"><value>Request received from {0}</value></data>
+  <data name="InvalidPacketSizeLogFormat" xml:space="preserve"><value>Rejected packet with invalid size: {0}</value></data>
+  <data name="JsonReceivedLogFormat" xml:space="preserve"><value>Received JSON: {0}</value></data>
+  <data name="InvalidRequestFormatError" xml:space="preserve"><value>Invalid request format</value></data>
+  <data name="TooManyFailedAttemptsError" xml:space="preserve"><value>Too many failed attempts</value></data>
+  <data name="AuthenticationFailedError" xml:space="preserve"><value>Authentication failed</value></data>
+  <data name="InvalidCommandError" xml:space="preserve"><value>Invalid command</value></data>
+  <data name="UnsupportedProtocolVersionError" xml:space="preserve"><value>Unsupported protocol version</value></data>
+  <data name="RequestExpiredError" xml:space="preserve"><value>Request expired</value></data>
+  <data name="ReplayAttackDetectedError" xml:space="preserve"><value>Replay attack detected</value></data>
+  <data name="PairingNotActiveError" xml:space="preserve"><value>Pairing mode is closed. Open the QR window and try again.</value></data>
+  <data name="UnsupportedVersionLogFormat" xml:space="preserve"><value>Rejected request with unsupported version: {0}</value></data>
+  <data name="ExpiredRequestLog" xml:space="preserve"><value>Request rejected: allowed time window exceeded.</value></data>
+  <data name="ReplayDetectedLog" xml:space="preserve"><value>Request rejected: repeated nonce.</value></data>
+  <data name="ShutdownScheduledResponseFormat" xml:space="preserve"><value>Shutdown in {0} min.</value></data>
+  <data name="RebootScheduledResponseFormat" xml:space="preserve"><value>Reboot in {0} min.</value></data>
+  <data name="TimerCancelledResponse" xml:space="preserve"><value>Timer cancelled</value></data>
+  <data name="ShutdownResponse" xml:space="preserve"><value>Shutdown</value></data>
+  <data name="RebootResponse" xml:space="preserve"><value>Reboot</value></data>
+  <data name="CommandForwardedResponse" xml:space="preserve"><value>Command forwarded to the agent</value></data>
+  <data name="ClientHandlingErrorLog" xml:space="preserve"><value>Error while handling client</value></data>
+  <data name="PcAvailableResponse" xml:space="preserve"><value>PC is available</value></data>
+  <data name="ErrorPrefix" xml:space="preserve"><value>ERROR</value></data>
+  <data name="UnexpectedUiErrorMessage" xml:space="preserve"><value>An unexpected error occurred. Details were written to the PCRemote log.</value></data>
+</root>

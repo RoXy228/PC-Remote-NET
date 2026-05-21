@@ -71,7 +71,7 @@ fun AppNavGraph(
                     navController.navigate(Routes.QR)
                 },
                 onOpenInstruction = {
-                    navController.navigate("instruction")
+                    navController.navigate(Routes.INSTRUCTION)
                 }
             )
         }

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Remote — руководство</title>
+  <link rel="stylesheet" href="guide.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="section hero fade delay-1">
+    <div class="hero-copy">
+      <div>
+        <h1>PC Remote</h1>
+        <p>Безопасное удаленное управление ПК, привязка устройств по QR и Wake-on-LAN.</p>
+        <div class="chips">
+          <div class="chip">WPF</div>
+          <div class="chip">Android</div>
+          <div class="chip">TLS 1.2/1.3</div>
+          <div class="chip">Ключи устройств</div>
+          <div class="chip">Доверенные устройства</div>
+          <div class="chip">WoL</div>
+        </div>
+      </div>
+    </div>
+    <div class="section" style="margin:0; padding:16px; background:rgba(255,255,255,0.03);">
+      <h2>Кратко о проекте</h2>
+      <p>PC Remote разделяет интерфейс, службу и мобильный клиент. Новые телефоны можно добавить только через короткое окно привязки, а после успешного сканирования каждый телефон получает собственный ключ доступа.</p>
+      <div class="note"><span class="label ok">OK</span>Доступ можно отозвать из приложения: удалите одно устройство из списка или сбросьте все привязки с перевыпуском ключей.</div>
+    </div>
+  </div>
+
+  <div class="section fade delay-2">
+    <h2>Как это работает сейчас</h2>
+    <div class="flow">
+      <span>Показать QR</span><span class="arrow">→</span>
+      <span>Короткая привязка</span><span class="arrow">→</span>
+      <span>Доверенный телефон</span><span class="arrow">→</span>
+      <span>Защищённые команды</span>
+    </div>
+    <p style="margin-top:10px;">QR нужен только для запуска pairing-сеанса. После привязки команды идут по TLS с проверкой сертификата, а сервер принимает их только от уже доверенных устройств.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="section fade delay-2">
+      <h2>Безопасная привязка</h2>
+      <div class="mini-card" style="margin-bottom:10px;">
+        <h3>Только пока открыт QR</h3>
+        <p>Новый телефон можно зарегистрировать только пока на ПК открыто окно с QR-кодом. После закрытия окна новые устройства больше не добавляются.</p>
+      </div>
+      <div class="mini-card">
+        <h3>Без постоянного общего ключа</h3>
+        <p>QR больше не раскрывает постоянный боевой секрет. После подтверждения телефон получает собственный ключ устройства, а не общий доступ для всех телефонов сразу.</p>
+      </div>
+    </div>
+
+    <div class="section fade delay-3">
+      <h2>Управление доступом</h2>
+      <div class="mini-card" style="margin-bottom:10px;">
+        <h3>Доверенные устройства</h3>
+        <p>В Windows-приложении видны имя телефона, дата первой привязки и последний доступ. Ненужное устройство можно удалить без ручного редактирования файлов.</p>
+      </div>
+      <div class="mini-card">
+        <h3>Сброс всех привязок</h3>
+        <p>Если телефон потерян, QR попал не туда или нужен полный отзыв доступа, используйте сброс привязок. Он удаляет все устройства и генерирует новые ключи.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section fade delay-3">
+    <h2>Что это значит для обычного пользователя</h2>
+    <div class="flow">
+      <span>Телефон</span><span class="arrow">→</span>
+      <span>TLS + проверка сертификата</span><span class="arrow">→</span>
+      <span>Служба Windows</span><span class="arrow">→</span>
+      <span>Команда</span>
+    </div>
+    <div class="note" style="margin-top:10px;">
+      <span class="label ok">Защита</span>Локальные секреты хранятся защищённо на Windows и Android, а привязка и обычное управление разделены: сначала вы явно разрешаете новое устройство, потом оно работает как доверенное.
+    </div>
+  </div>
+
+  <div class="section fade delay-4">
+    <h2>Инструкция</h2>
+    <div class="mode-switch">
+      <button class="mode-btn active" data-mode="local">🏠 Локальная сеть</button>
+      <button class="mode-btn" data-mode="internet">🌍 Интернет (внешний доступ)</button>
+    </div>
+
+    <div id="local-panel" class="mode-panel active-panel">
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>
+            <h3>Подготовьте ПК</h3>
+            <ul class="list">
+              <li>Включите Wake-on-LAN в BIOS или UEFI. Обычно это Wake on LAN, Power On by PCI-E и отключение ErP, если оно мешает.</li>
+              <li>В Windows откройте свойства сетевого адаптера и разрешите пробуждение только magic packet.</li>
+              <li>Если нужен стабильный адрес в сети, закрепите за ПК постоянный локальный IP через DHCP Reservation.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>
+            <h3>Привяжите телефон</h3>
+            <ul class="list">
+              <li>Убедитесь, что телефон и ПК находятся в одной сети.</li>
+              <li>На ПК откройте раздел «Безопасность», нажмите «Показать QR» и сразу отсканируйте его в приложении.</li>
+              <li>Привязка работает только пока открыто окно QR. Закрыли окно — новые устройства уже не добавятся.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>
+            <h3>Проверьте доступ</h3>
+            <ul class="list">
+              <li>Включите в телефоне режим локальной сети, если хотите работать по локальному IP.</li>
+              <li>Убедитесь, что телефон появился в списке доверенных устройств и у него обновляется последний доступ.</li>
+              <li>Если устройство больше не нужно, удалите его из списка. Если нужен полный отзыв доступа, используйте сброс всех привязок.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="internet-panel" class="mode-panel">
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>
+            <h3>Подготовьте внешний доступ</h3>
+            <ul class="list">
+              <li>Проверьте, что у провайдера есть белый внешний IP. Сверьте адрес через <a href="https://2ip.ru" target="_blank" class="ultramarine-link">2ip.ru</a> и WAN IP в настройках роутера.</li>
+              <li>Если провайдер использует CGNAT, прямой внешний доступ без VPN или туннеля не заработает.</li>
+              <li>Wake-on-LAN на ПК должен быть включён так же, как и для локального режима.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>
+            <h3>Настройте роутер</h3>
+            <ul class="list">
+              <li>Закрепите за ПК постоянный локальный IP, чтобы правила роутера не сломались после перезагрузки.</li>
+              <li>Для Wake-on-LAN пробросьте UDP 40000 на локальный адрес ПК.</li>
+              <li>Для команд PC Remote пробросьте TCP 5055 на тот же локальный адрес.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>
+            <h3>Сделайте внешний доступ безопаснее</h3>
+            <ul class="list">
+              <li>Самый безопасный вариант — использовать VPN, например WireGuard или Tailscale, и не открывать порт в интернет напрямую.</li>
+              <li>Если используете прямой проброс, настройте <span class="ddns-link">DDNS</span> для удобного адреса и не делитесь QR-кодом или его скриншотами.</li>
+              <li>Если внешний IP меняется, обновляйте адрес в приложении или используйте DDNS вместо IP.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">4</div>
+          <div>
+            <h3>Привязка и восстановление доступа</h3>
+            <ul class="list">
+              <li>Открывайте QR только в момент, когда действительно добавляете новый телефон.</li>
+              <li>После привязки проверьте список доверенных устройств и последний доступ в разделе «Безопасность».</li>
+              <li>Если телефон потерян или есть подозрение на утечку, удалите конкретное устройство или выполните сброс всех привязок.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note warn" style="margin-top: 24px;">
+      <span class="label warn-tag">⚠️ Если что-то не работает</span>
+      <ul class="list" style="margin-top: 8px;">
+        <li>Новый телефон не привязывается: проверьте, что окно QR всё ещё открыто.</li>
+        <li>ПК не включается: WoL не включён в BIOS или в настройках сетевого адаптера.</li>
+        <li>Нет внешнего доступа: не настроен проброс UDP или TCP портов, либо провайдер выдаёт серый IP.</li>
+        <li>Телефон был сброшен или удалён из доверенных устройств: привяжите его заново по QR.</li>
+      </ul>
+    </div>
+
+    <div class="note" style="margin-top: 12px;">
+      <span class="label ok">💡 Рекомендации</span>
+      <ul class="list" style="margin-top: 8px;">
+        <li>По возможности используйте Ethernet: WoL по Wi-Fi работает нестабильно.</li>
+        <li>Не держите QR открытым дольше, чем нужно для привязки нового телефона.</li>
+        <li>Если сомневаетесь в безопасности доступа, используйте сброс всех привязок и перепривяжите свои устройства заново.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div id="ddnsModal" class="modal">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <h2>Что такое DDNS?</h2>
+    <p><strong>DDNS</strong> (Dynamic DNS) — технология, позволяющая привязать постоянное доменное имя к устройству с динамически меняющимся IP-адресом. Особенно полезна, когда провайдер выдаёт часто меняющийся белый IP.</p>
+    <h3>Как настроить DDNS</h3>
+    <ol>
+      <li>Зайдите в настройки роутера, найдите раздел DDNS и посмотрите, какие сервисы он поддерживает.</li>
+      <li>Зарегистрируйтесь на одном из сервисов: No-IP, DuckDNS или DynDNS.</li>
+      <li>Выберите доменное имя, например <code>myhome.ddns.net</code>.</li>
+      <li>Введите в роутере данные сервиса: логин, пароль и домен.</li>
+      <li>Если роутер не поддерживает DDNS, установите клиент на ПК, который постоянно включён.</li>
+      <li>После настройки используйте домен в приложении вместо IP.</li>
+    </ol>
+    <p>DDNS меняет только адрес подключения. Привязка устройств, список доверенных телефонов и отзыв доступа работают отдельно.</p>
+    <p>Популярные сервисы: <a href="https://www.noip.com" target="_blank">No-IP</a>, <a href="https://www.duckdns.org" target="_blank">DuckDNS</a>, <a href="https://dyn.com/dns/" target="_blank">DynDNS</a>.</p>
+  </div>
+</div>
+
+<script src="guide.js"></script>
+</body>
+</html>

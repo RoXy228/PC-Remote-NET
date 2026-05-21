@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
+using PCRemote.Core.Localization;
 
 namespace PCRemote.Core.Commands;
 
@@ -6,18 +7,18 @@ public static class CommandExecutor
 {
     public static string ExecuteImmediate(string command)
     {
-        switch (command.ToUpper())
+        switch (command.ToUpperInvariant())
         {
             case "STATUS":
-                return "ПК доступен";
+                return LocalizationManager.GetString(StringKeys.PcAvailableResponse);
 
             case "SHUTDOWN":
                 ShutdownNow();
-                return "Выключение";
+                return LocalizationManager.GetString(StringKeys.ShutdownResponse);
 
             case "REBOOT":
                 RebootNow();
-                return "Перезагрузка";
+                return LocalizationManager.GetString(StringKeys.RebootResponse);
 
             default:
                 return "UI_COMMAND";

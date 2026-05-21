@@ -1,5 +1,6 @@
-﻿using System.Net.NetworkInformation;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using PCRemote.Core.Localization;
 
 namespace PCRemote.Core.Networking;
 
@@ -7,7 +8,7 @@ public class NetworkInfo
 {
     public string IP { get; set; } = "0.0.0.0";
     public string MAC { get; set; } = "00:00:00:00:00:00";
-    public string Type { get; set; } = "Не найден";
+    public string Type { get; set; } = LocalizationManager.GetString(StringKeys.NetworkTypeNotFound);
 }
 
 public static class NetworkUtils
@@ -53,16 +54,16 @@ public static class NetworkUtils
     {
         return type switch
         {
-            NetworkInterfaceType.Ethernet => "LAN",
-            NetworkInterfaceType.Wireless80211 => "Wi-Fi",
+            NetworkInterfaceType.Ethernet => LocalizationManager.GetString(StringKeys.NetworkTypeLan),
+            NetworkInterfaceType.Wireless80211 => LocalizationManager.GetString(StringKeys.NetworkTypeWifi),
             _ => type.ToString()
         };
     }
 
     private static bool IsVirtual(NetworkInterface ni)
     {
-        var name = ni.Name.ToLower();
-        var desc = ni.Description.ToLower();
+        var name = ni.Name.ToLowerInvariant();
+        var desc = ni.Description.ToLowerInvariant();
 
         return desc.Contains("virtual") ||
                desc.Contains("vmware") ||
@@ -75,7 +76,7 @@ public static class NetworkUtils
                name.Contains("virtual") ||
                name.Contains("vpn") ||
                name.Contains("meta") ||
-               name.Contains("Mihomo") ||
+               name.Contains("mihomo") ||
                name.Contains("tap");
     }
 
