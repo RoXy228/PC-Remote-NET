@@ -113,15 +113,15 @@ PC-Remote-NET это связка из Windows-программы и Android-п�
 
 Главный экран Android-приложения.
 
-![Главный экран Android](./docs/screenshots/android-home-ru.jpg)
+<img src="./docs/screenshots/android-home-ru.jpg" alt="Главный экран Android" width="280">
 
 Экран управления на Android.
 
-![Экран управления Android](./docs/screenshots/android-control-ru.jpg)
+<img src="./docs/screenshots/android-control-ru.jpg" alt="Экран управления Android" width="280">
 
 Экран настроек на Android.
 
-![Экран настроек Android](./docs/screenshots/android-settings-ru.jpg)
+<img src="./docs/screenshots/android-settings-ru.jpg" alt="Экран настроек Android" width="280">
 
 ### Что скачивать обычному пользователю
 
@@ -230,15 +230,15 @@ Main Windows screen with the new security section and trusted devices.
 
 Main Android screen.
 
-![Main Android screen](./docs/screenshots/android-home-en.jpg)
+<img src="./docs/screenshots/android-home-en.jpg" alt="Main Android screen" width="280">
 
 Android control screen.
 
-![Android control screen](./docs/screenshots/android-control-en.jpg)
+<img src="./docs/screenshots/android-control-en.jpg" alt="Android control screen" width="280">
 
 Android settings screen.
 
-![Android settings screen](./docs/screenshots/android-settings-en.jpg)
+<img src="./docs/screenshots/android-settings-en.jpg" alt="Android settings screen" width="280">
 
 ### What A Normal User Should Download
 
