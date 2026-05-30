@@ -162,7 +162,7 @@ QR-окно больше не держит регистрацию постоян
 
 Актуальные файлы релиза `v1.2.0`:
 
-- Android: [PC Remote NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PC%20Remote%20NET.apk) примерно `31.5 MB`
+- Android: [PC Remote NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PC.Remote.NET.apk) примерно `31.5 MB`
 - Windows: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PCRemoteSetup.exe) примерно `68.3 MB`
 
 Страница релиза: [v1.2.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.2.0)
@@ -331,7 +331,7 @@ For normal users, the correct way to get the app is through GitHub Releases rath
 
 Current files for release `v1.2.0`:
 
-- Android: [PC Remote NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PC%20Remote%20NET.apk) about `31.5 MB`
+- Android: [PC Remote NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PC.Remote.NET.apk) about `31.5 MB`
 - Windows: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PCRemoteSetup.exe) about `68.3 MB`
 
 Release page: [v1.2.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.2.0)
