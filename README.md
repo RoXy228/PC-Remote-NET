@@ -134,17 +134,17 @@ QR-окно больше не держит регистрацию постоян
 Главный экран Android-приложения.  
 Теперь здесь может храниться сразу несколько ПК, а у каждой карточки есть свой статус.
 
-![Главный экран Android](./docs/screenshots/AndroidMainRu.jpg)
+<img src="./docs/screenshots/AndroidMainRu.jpg" alt="Главный экран Android" width="280">
 
 Экран управления ПК на Android.  
 На нём видно цветовой статус, Wake-on-LAN, блокировку, перезагрузку, выключение и другие основные действия.
 
-![Экран управления Android](./docs/screenshots/AndroidControlRu.jpg)
+<img src="./docs/screenshots/AndroidControlRu.jpg" alt="Экран управления Android" width="280">
 
 Параметры конкретного ПК на Android.  
 Здесь настраиваются внешний IP или DDNS, локальный IP, внешний порт PC Remote, внешний порт Wake-on-LAN и сетевой режим именно для этой привязки.
 
-![Параметры ПК на Android](./docs/screenshots/AndroidSettingsPcRu.jpg)
+<img src="./docs/screenshots/AndroidSettingsPcRu.jpg" alt="Параметры ПК на Android" width="280">
 
 ### Как проект устроен
 
@@ -160,12 +160,12 @@ QR-окно больше не держит регистрацию постоян
 
 Обычному пользователю правильнее скачивать готовые сборки через GitHub Releases, а не собирать проект вручную.
 
-Актуальные файлы в репозитории:
+Актуальные файлы релиза `v1.2.0`:
 
-- Android: [PC Remote NET.apk](./downloads/PC%20Remote%20NET.apk) примерно `31.5 MB`
-- Windows: [PCRemoteSetup.exe](./downloads/PCRemoteSetup.exe) примерно `68.3 MB`
+- Android: [PC Remote NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PC%20Remote%20NET.apk) примерно `31.5 MB`
+- Windows: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PCRemoteSetup.exe) примерно `68.3 MB`
 
-Если удобнее ставить через релизы GitHub, можно использовать и страницу [Releases](https://github.com/RoXy228/PC-Remote-NET/releases).
+Страница релиза: [v1.2.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.2.0)
 
 ---
 
@@ -303,17 +303,17 @@ This screen shows the service state, network details, trusted devices, QR pairin
 Main Android screen.  
 The app can now keep multiple PCs, and each card has its own live state indicator.
 
-![Main Android screen](./docs/screenshots/AndroidMainEn.jpg)
+<img src="./docs/screenshots/AndroidMainEn.jpg" alt="Main Android screen" width="280">
 
 Android control screen.  
 This screen shows the color state indicator, Wake-on-LAN, lock, reboot, shutdown and other main actions.
 
-![Android control screen](./docs/screenshots/AndroidControlEn.jpg)
+<img src="./docs/screenshots/AndroidControlEn.jpg" alt="Android control screen" width="280">
 
 Android per-PC settings.  
 This is where you configure external IP or DDNS, local IP, external PC Remote port, external Wake-on-LAN port and network mode for that specific linked PC.
 
-![Android per-PC settings](./docs/screenshots/AndroidSettingsPcEn.jpg)
+<img src="./docs/screenshots/AndroidSettingsPcEn.jpg" alt="Android per-PC settings" width="280">
 
 ### High-Level Structure
 
@@ -329,9 +329,9 @@ The user does not need to understand the source code. The important part is simp
 
 For normal users, the correct way to get the app is through GitHub Releases rather than building it manually.
 
-Current files inside the repository:
+Current files for release `v1.2.0`:
 
-- Android: [PC Remote NET.apk](./downloads/PC%20Remote%20NET.apk) about `31.5 MB`
-- Windows: [PCRemoteSetup.exe](./downloads/PCRemoteSetup.exe) about `68.3 MB`
+- Android: [PC Remote NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PC%20Remote%20NET.apk) about `31.5 MB`
+- Windows: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PCRemoteSetup.exe) about `68.3 MB`
 
-If you prefer GitHub releases, you can also use the [Releases](https://github.com/RoXy228/PC-Remote-NET/releases) page.
+Release page: [v1.2.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.2.0)
