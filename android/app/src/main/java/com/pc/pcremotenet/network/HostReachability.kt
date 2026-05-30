@@ -6,7 +6,7 @@ import kotlin.math.max
 
 object HostReachability {
 
-    fun isHostReachable(host: String, timeoutMs: Int = 800): Boolean {
+    fun isHostReachable(host: String, timeoutMs: Int = 1500): Boolean {
         if (host.isBlank()) {
             return false
         }

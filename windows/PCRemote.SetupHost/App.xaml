@@ -3,17 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <Color x:Key="BgMainColor">#182433</Color>
-        <Color x:Key="BgPanelColor">#121C28</Color>
-        <Color x:Key="BgSurfaceColor">#1E2D3F</Color>
-        <Color x:Key="BgSurfaceSoftColor">#26384D</Color>
-        <Color x:Key="BorderColor">#30475F</Color>
-        <Color x:Key="AccentColor">#2B84E0</Color>
-        <Color x:Key="AccentHoverColor">#4A98E8</Color>
-        <Color x:Key="TextPrimaryColor">#D8E3EE</Color>
-        <Color x:Key="TextSecondaryColor">#94A3B5</Color>
-        <Color x:Key="SuccessColor">#3EBB66</Color>
-        <Color x:Key="DangerColor">#E46868</Color>
+        <Color x:Key="BgMainColor">#1B2838</Color>
+        <Color x:Key="BgPanelColor">#16202D</Color>
+        <Color x:Key="BgSurfaceColor">#1F2E3F</Color>
+        <Color x:Key="BgSurfaceSoftColor">#233548</Color>
+        <Color x:Key="BorderColor">#2E435B</Color>
+        <Color x:Key="AccentColor">#1B75D0</Color>
+        <Color x:Key="AccentHoverColor">#66C0F4</Color>
+        <Color x:Key="TextPrimaryColor">#C7D5E0</Color>
+        <Color x:Key="TextSecondaryColor">#8F98A0</Color>
+        <Color x:Key="SuccessColor">#59BF40</Color>
+        <Color x:Key="DangerColor">#E05A5A</Color>
 
         <SolidColorBrush x:Key="BgMain" Color="{StaticResource BgMainColor}" />
         <SolidColorBrush x:Key="BgPanel" Color="{StaticResource BgPanelColor}" />
@@ -28,8 +28,9 @@
         <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
 
         <Style TargetType="Window">
+            <Setter Property="Background" Value="{StaticResource BgMain}" />
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
-            <Setter Property="FontFamily" Value="Segoe UI Variable Display" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
             <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
             <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
         </Style>
@@ -51,16 +52,13 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Root"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="12">
+                                CornerRadius="10">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Root" Property="Background" Value="{StaticResource AccentHover}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Root" Property="Opacity" Value="0.88" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Root" Property="Opacity" Value="0.45" />
@@ -88,7 +86,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="12">
+                                CornerRadius="10">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center" />
                         </Border>
@@ -96,9 +94,6 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Accent}" />
                                 <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Root" Property="Opacity" Value="0.88" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Root" Property="Opacity" Value="0.45" />
@@ -114,42 +109,13 @@
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrushColor}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Padding" Value="12,8" />
             <Setter Property="FontSize" Value="14" />
-            <Setter Property="CaretBrush" Value="{StaticResource TextPrimary}" />
         </Style>
 
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
             <Setter Property="FontSize" Value="14" />
-        </Style>
-
-        <Style TargetType="ProgressBar">
-            <Setter Property="Foreground" Value="{StaticResource Accent}" />
-            <Setter Property="Background" Value="{StaticResource BgSurface}" />
-            <Setter Property="Height" Value="14" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ProgressBar">
-                        <Border Background="{TemplateBinding Background}"
-                                BorderBrush="{StaticResource BorderBrushColor}"
-                                BorderThickness="1"
-                                CornerRadius="7">
-                            <Grid x:Name="TrackRoot" ClipToBounds="True">
-                                <Border x:Name="PART_Indicator"
-                                        HorizontalAlignment="Left"
-                                        Background="{TemplateBinding Foreground}"
-                                        CornerRadius="6" />
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsIndeterminate" Value="True">
-                                <Setter TargetName="PART_Indicator" Property="Width" Value="100" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
     </Application.Resources>
 </Application>

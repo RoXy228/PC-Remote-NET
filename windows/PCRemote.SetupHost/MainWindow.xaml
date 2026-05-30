@@ -1,24 +1,20 @@
 <Window x:Class="PCRemote.SetupHost.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="PC Remote Setup"
-        Width="1020"
-        Height="760"
-        Background="Transparent"
+        Title="Установка PC Remote"
+        Width="920"
+        Height="600"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         ResizeMode="NoResize"
-        AllowsTransparency="True"
-        UseLayoutRounding="True"
-        SnapsToDevicePixels="True"
         Loaded="Window_Loaded">
-    <Border Margin="12"
+    <Border Margin="10"
             Background="{StaticResource BgMain}"
             BorderBrush="{StaticResource BorderBrushColor}"
             BorderThickness="1"
-            CornerRadius="20">
+            CornerRadius="14">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="32"
+            <DropShadowEffect BlurRadius="28"
                               ShadowDepth="0"
                               Color="#000000"
                               Opacity="0.45" />
@@ -26,23 +22,22 @@
 
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="52" />
+                <RowDefinition Height="46" />
                 <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
+                <RowDefinition Height="84" />
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="260" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <Border Grid.Row="0"
                     Grid.ColumnSpan="2"
                     Background="{StaticResource BgPanel}"
-                    CornerRadius="20,20,0,0"
+                    CornerRadius="14,14,0,0"
                     MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <Grid>
-                    <TextBlock x:Name="ShellTitleText"
-                               Margin="18,0,0,0"
+                    <TextBlock Margin="18,0,0,0"
                                VerticalAlignment="Center"
                                FontSize="15"
                                FontWeight="SemiBold"
@@ -76,69 +71,110 @@
                     Grid.RowSpan="2"
                     Grid.Column="0"
                     Background="{StaticResource BgPanel}"
-                    CornerRadius="0,0,0,20">
-                <Grid Margin="20,22,20,20">
+                    CornerRadius="0,0,0,14">
+                <Grid Margin="22,22,22,18">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="28" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <StackPanel>
-                        <TextBlock x:Name="ProductTitleText"
-                                   FontSize="25"
+                        <TextBlock FontSize="26"
                                    FontWeight="SemiBold"
                                    Text="PC Remote" />
-                        <TextBlock x:Name="ProductIntroText"
-                                   Margin="0,8,0,0"
-                                   FontSize="13"
+                        <TextBlock Margin="0,8,0,0"
                                    Foreground="{StaticResource TextSecondary}"
                                    TextWrapping="Wrap"
-                                   Text="Install the same PC Remote app in a clean shell that matches the desktop client instead of a generic wizard." />
+                                   Text="Управляйте компьютером с телефона: запускайте нужные действия быстрее и держите доступ к ПК под рукой." />
                     </StackPanel>
 
                     <Border Grid.Row="1"
-                            Margin="0,18,0,0"
-                            Padding="14"
+                            Margin="0,24,0,0"
+                            Padding="16"
                             Background="{StaticResource BgSurface}"
-                            CornerRadius="14">
+                            CornerRadius="12">
                         <StackPanel>
-                            <TextBlock x:Name="KeyPointsTitleText"
-                                       FontSize="13"
+                            <TextBlock FontSize="13"
                                        Foreground="{StaticResource TextSecondary}"
-                                       Text="What you can do" />
-                            <TextBlock x:Name="KeyPoint1Text"
-                                       Margin="0,10,0,0"
-                                       FontSize="13"
+                                       Text="Для обычного использования" />
+                            <TextBlock Margin="0,12,0,0"
+                                       FontSize="14"
                                        TextWrapping="Wrap"
-                                       Text="Send the main control and power commands from your phone" />
-                            <TextBlock x:Name="KeyPoint2Text"
-                                       Margin="0,7,0,0"
-                                       FontSize="13"
+                                       Text="Быстрое подключение телефона к вашему ПК" />
+                            <TextBlock Margin="0,8,0,0"
+                                       FontSize="14"
                                        TextWrapping="Wrap"
-                                       Text="Connect the phone to your PC in just a few steps" />
-                            <TextBlock x:Name="KeyPoint3Text"
-                                       Margin="0,7,0,0"
-                                       FontSize="13"
+                                       Text="Удобные команды для питания и управления" />
+                            <TextBlock Margin="0,8,0,0"
+                                       FontSize="14"
                                        TextWrapping="Wrap"
-                                       Text="Start using the app right after installation" />
+                                       Text="Простой старт без лишних ручных настроек" />
                         </StackPanel>
                     </Border>
 
-                    <TextBlock x:Name="SidebarFootnoteText"
-                               Grid.Row="3"
-                               Margin="0,12,0,0"
-                               FontSize="11"
+                    <StackPanel Grid.Row="3"
+                                Margin="0,8,0,0">
+                        <TextBlock Margin="0,0,0,14"
+                                   FontSize="13"
+                                   Foreground="{StaticResource TextSecondary}"
+                                   Text="Шаги установки" />
+
+                        <Border x:Name="StepWelcome"
+                                Margin="0,0,0,10"
+                                Padding="12"
+                                Background="{StaticResource BgSurfaceSoft}"
+                                CornerRadius="10">
+                            <TextBlock Text="1. Проверка условий" />
+                        </Border>
+                        <Border x:Name="StepDirectory"
+                                Margin="0,0,0,10"
+                                Padding="12"
+                                Background="{StaticResource BgSurface}"
+                                CornerRadius="10">
+                            <TextBlock Text="2. Папка установки" />
+                        </Border>
+                        <Border x:Name="StepGroup"
+                                Margin="0,0,0,10"
+                                Padding="12"
+                                Background="{StaticResource BgSurface}"
+                                CornerRadius="10">
+                            <TextBlock Text="3. Папка меню «Пуск»" />
+                        </Border>
+                        <Border x:Name="StepReady"
+                                Margin="0,0,0,10"
+                                Padding="12"
+                                Background="{StaticResource BgSurface}"
+                                CornerRadius="10">
+                            <TextBlock Text="4. Подтверждение" />
+                        </Border>
+                        <Border x:Name="StepInstalling"
+                                Margin="0,0,0,10"
+                                Padding="12"
+                                Background="{StaticResource BgSurface}"
+                                CornerRadius="10">
+                            <TextBlock Text="5. Установка" />
+                        </Border>
+                        <Border x:Name="StepFinish"
+                                Padding="12"
+                                Background="{StaticResource BgSurface}"
+                                CornerRadius="10">
+                            <TextBlock Text="6. Завершение" />
+                        </Border>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="4"
+                               FontSize="12"
                                Foreground="{StaticResource TextSecondary}"
-                               TextWrapping="Wrap"
-                               Text="After installation, open the app and pair your phone." />
+                               Text="После установки останется открыть приложение и привязать телефон." />
                 </Grid>
             </Border>
 
             <Grid Grid.Row="1"
                   Grid.Column="1"
-                  Margin="28,24,28,18">
+                  Margin="26,24,26,18">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -146,29 +182,29 @@
 
                 <StackPanel>
                     <TextBlock x:Name="PageTitleText"
-                               FontSize="27"
+                               FontSize="26"
                                FontWeight="SemiBold"
-                               Text="Before installation" />
+                               Text="Проверка перед установкой" />
                     <TextBlock x:Name="PageSubtitleText"
                                Margin="0,8,0,0"
                                FontSize="14"
                                Foreground="{StaticResource TextSecondary}"
-                               Text="Let's avoid the most common network issues before the first launch." />
+                               Text="Подготовим установку без лишних сюрпризов." />
                 </StackPanel>
 
                 <Border Grid.Row="1"
-                        Margin="0,24,0,0"
-                        Padding="26"
+                        Margin="0,26,0,0"
+                        Padding="24"
                         Background="{StaticResource BgPanel}"
                         BorderBrush="{StaticResource BorderBrushColor}"
                         BorderThickness="1"
-                        CornerRadius="18">
+                        CornerRadius="16">
                     <Grid>
                         <Grid x:Name="WelcomePage">
-                            <StackPanel VerticalAlignment="Top">
-                                <Border Padding="22"
+                            <StackPanel>
+                                <Border Padding="20"
                                         Background="{StaticResource BgSurface}"
-                                        CornerRadius="16">
+                                        CornerRadius="14">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="6" />
@@ -178,120 +214,103 @@
                                                 CornerRadius="3" />
                                         <StackPanel Grid.Column="1"
                                                     Margin="18,0,0,0">
-                                            <TextBlock x:Name="WelcomeCardTitleText"
-                                                       FontSize="22"
+                                            <TextBlock FontSize="24"
                                                        FontWeight="SemiBold"
-                                                       Text="Stable connection before setup" />
-                                            <TextBlock x:Name="WelcomeBody1Text"
-                                                       Margin="0,16,0,0"
+                                                       Text="Важно перед использованием" />
+                                            <TextBlock Margin="0,16,0,0"
                                                        FontSize="15"
                                                        Foreground="{StaticResource TextSecondary}"
                                                        TextWrapping="Wrap"
-                                                       Text="An active VPN or proxy can break address discovery, phone pairing, or regular control commands." />
-                                            <TextBlock x:Name="WelcomeBody2Text"
-                                                       Margin="0,12,0,0"
+                                                       Text="Использование VPN или Proxy может мешать подключению. Это касается и мобильного клиента." />
+                                            <TextBlock Margin="0,14,0,0"
                                                        FontSize="15"
                                                        Foreground="{StaticResource TextSecondary}"
                                                        TextWrapping="Wrap"
-                                                       Text="For the most predictable first run, it is better to temporarily disable those tunnels." />
-                                            <TextBlock x:Name="WelcomeHintText"
-                                                       Margin="0,14,0,0"
-                                                       FontSize="14"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{StaticResource AccentHover}"
-                                                       TextWrapping="Wrap"
-                                                       Text="This applies to both the Windows service and the mobile client." />
+                                                       Text="Перед использованием рекомендуется отключить VPN." />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
 
                                 <CheckBox x:Name="VpnCheckBox"
                                           Margin="0,22,0,0"
+                                          Foreground="{StaticResource TextPrimary}"
                                           Checked="VpnCheckBox_Changed"
                                           Unchecked="VpnCheckBox_Changed"
-                                          Content="I understand the possible VPN and proxy limitations" />
+                                          Content="Я понимаю возможные ограничения" />
                             </StackPanel>
                         </Grid>
 
                         <Grid x:Name="DirectoryPage" Visibility="Collapsed">
-                            <StackPanel VerticalAlignment="Top">
-                                <TextBlock x:Name="DirectoryQuestionText"
-                                           FontSize="20"
+                            <StackPanel>
+                                <TextBlock FontSize="18"
                                            FontWeight="SemiBold"
-                                           Text="Where do you want to install PC Remote?" />
-                                <TextBlock x:Name="DirectoryDescriptionText"
-                                           Margin="0,10,0,0"
+                                           Text="В какую папку вы хотите установить PC Remote?" />
+                                <TextBlock Margin="0,10,0,0"
                                            FontSize="14"
                                            Foreground="{StaticResource TextSecondary}"
                                            TextWrapping="Wrap"
-                                           Text="PC Remote will be installed to the following folder. Click Next to continue. If you want to select another folder, click Browse." />
+                                           Text="Программа установит PC Remote в следующую папку. Нажмите «Далее», чтобы продолжить. Если вы хотите выбрать другую папку, нажмите «Обзор»." />
 
                                 <Grid Margin="0,28,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="130" />
+                                        <ColumnDefinition Width="140" />
                                     </Grid.ColumnDefinitions>
                                     <TextBox x:Name="InstallDirTextBox"
-                                             Height="46"
+                                             Height="42"
                                              VerticalContentAlignment="Center" />
-                                    <Button x:Name="BrowseInstallDirButton"
-                                            Grid.Column="1"
+                                    <Button Grid.Column="1"
                                             Margin="12,0,0,0"
                                             Style="{StaticResource SecondaryButtonStyle}"
                                             Click="BrowseInstallDir_Click"
-                                            Content="Browse..." />
+                                            Content="Обзор..." />
                                 </Grid>
                             </StackPanel>
                         </Grid>
 
                         <Grid x:Name="GroupPage" Visibility="Collapsed">
-                            <StackPanel VerticalAlignment="Top">
-                                <TextBlock x:Name="GroupQuestionText"
-                                           FontSize="20"
+                            <StackPanel>
+                                <TextBlock FontSize="18"
                                            FontWeight="SemiBold"
-                                           Text="Where should setup create shortcuts?" />
-                                <TextBlock x:Name="GroupDescriptionText"
-                                           Margin="0,10,0,0"
+                                           Text="Где программа установки должна создать ярлыки?" />
+                                <TextBlock Margin="0,10,0,0"
                                            FontSize="14"
                                            Foreground="{StaticResource TextSecondary}"
                                            TextWrapping="Wrap"
-                                           Text="Setup will create shortcuts in the following Start menu folder. Click Next to continue. If you want to select another folder, click Browse." />
+                                           Text="Программа создаст ярлыки в следующей папке меню «Пуск». Нажмите «Далее», чтобы продолжить. Если вы хотите выбрать другую папку, нажмите «Обзор»." />
 
                                 <Grid Margin="0,28,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="130" />
+                                        <ColumnDefinition Width="140" />
                                     </Grid.ColumnDefinitions>
                                     <TextBox x:Name="GroupNameTextBox"
-                                             Height="46"
+                                             Height="42"
                                              VerticalContentAlignment="Center" />
-                                    <Button x:Name="BrowseGroupButton"
-                                            Grid.Column="1"
+                                    <Button Grid.Column="1"
                                             Margin="12,0,0,0"
                                             Style="{StaticResource SecondaryButtonStyle}"
                                             Click="BrowseGroup_Click"
-                                            Content="Browse..." />
+                                            Content="Обзор..." />
                                 </Grid>
                             </StackPanel>
                         </Grid>
 
                         <Grid x:Name="ReadyPage" Visibility="Collapsed">
-                            <StackPanel VerticalAlignment="Top">
-                                <TextBlock x:Name="ReadyQuestionText"
-                                           FontSize="20"
+                            <StackPanel>
+                                <TextBlock FontSize="18"
                                            FontWeight="SemiBold"
-                                           Text="Setup is ready to install PC Remote on your computer." />
-                                <TextBlock x:Name="ReadyDescriptionText"
-                                           Margin="0,10,0,0"
+                                           Text="Программа установки готова начать установку PC Remote на ваш компьютер." />
+                                <TextBlock Margin="0,10,0,0"
                                            FontSize="14"
                                            Foreground="{StaticResource TextSecondary}"
                                            TextWrapping="Wrap"
-                                           Text="Click Install to continue, or Back if you want to review or change the installation settings." />
+                                           Text="Нажмите «Установить», чтобы продолжить, или «Назад», если вы хотите просмотреть или изменить параметры установки." />
 
                                 <Border Margin="0,26,0,0"
                                         Padding="18"
                                         Background="{StaticResource BgSurface}"
-                                        CornerRadius="16">
+                                        CornerRadius="14">
                                     <TextBlock x:Name="SummaryText"
                                                FontSize="15"
                                                TextWrapping="Wrap" />
@@ -300,52 +319,22 @@
                         </Grid>
 
                         <Grid x:Name="InstallingPage" Visibility="Collapsed">
-                            <StackPanel VerticalAlignment="Top">
-                                <TextBlock x:Name="InstallingQuestionText"
-                                           FontSize="20"
+                            <StackPanel>
+                                <TextBlock FontSize="18"
                                            FontWeight="SemiBold"
-                                           Text="Please wait while PC Remote is installed on your computer." />
+                                           Text="Подождите, пока PC Remote устанавливается на ваш компьютер." />
                                 <TextBlock x:Name="InstallStatusText"
                                            Margin="0,12,0,0"
                                            FontSize="14"
                                            Foreground="{StaticResource TextSecondary}"
-                                           Text="Preparing installation..." />
+                                           Text="Подготавливаем установку..." />
 
-                                <Border Margin="0,28,0,0"
-                                        Background="{StaticResource BgSurface}"
-                                        BorderBrush="{StaticResource BorderBrushColor}"
-                                        BorderThickness="1"
-                                        CornerRadius="9">
-                                    <Grid x:Name="InstallProgressTrack"
-                                          Height="18"
-                                          ClipToBounds="True"
-                                          SizeChanged="InstallProgressTrack_SizeChanged">
-                                        <Border x:Name="InstallProgressFill"
-                                                Width="0"
-                                                HorizontalAlignment="Left"
-                                                Background="{StaticResource Accent}"
-                                                CornerRadius="8" />
-                                    </Grid>
-                                </Border>
-
-                                <Grid Margin="0,12,0,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-
-                                    <TextBlock x:Name="InstallPhaseText"
-                                               Grid.Column="0"
-                                               FontSize="13"
-                                               Foreground="{StaticResource TextSecondary}"
-                                               Text="Preparing..." />
-                                    <TextBlock x:Name="InstallPercentText"
-                                               Grid.Column="1"
-                                               FontSize="13"
-                                               FontWeight="SemiBold"
-                                               Foreground="{StaticResource TextPrimary}"
-                                               Text="0%" />
-                                </Grid>
+                                <ProgressBar x:Name="InstallProgressBar"
+                                             Margin="0,28,0,0"
+                                             Height="18"
+                                             Maximum="100"
+                                             Minimum="0"
+                                             Value="8" />
 
                                 <TextBlock x:Name="InstallErrorText"
                                            Margin="0,18,0,0"
@@ -357,17 +346,17 @@
                         </Grid>
 
                         <Grid x:Name="FinishPage" Visibility="Collapsed">
-                            <StackPanel VerticalAlignment="Top">
+                            <StackPanel>
                                 <Border x:Name="FinishBadge"
-                                        Width="72"
-                                        Height="72"
+                                        Width="74"
+                                        Height="74"
                                         HorizontalAlignment="Left"
                                         Background="{StaticResource SuccessBrush}"
-                                        CornerRadius="36">
+                                        CornerRadius="37">
                                     <TextBlock x:Name="FinishBadgeText"
                                                HorizontalAlignment="Center"
                                                VerticalAlignment="Center"
-                                               FontSize="34"
+                                               FontSize="36"
                                                FontWeight="Bold"
                                                Text="✓" />
                                 </Border>
@@ -376,17 +365,18 @@
                                            Margin="0,22,0,0"
                                            FontSize="24"
                                            FontWeight="SemiBold"
-                                           Text="Installation completed" />
+                                           Text="Установка завершена" />
                                 <TextBlock x:Name="FinishBodyText"
                                            Margin="0,12,0,0"
                                            FontSize="15"
                                            Foreground="{StaticResource TextSecondary}"
                                            TextWrapping="Wrap"
-                                           Text="PC Remote was successfully installed on your computer." />
+                                           Text="PC Remote был успешно установлен на ваш компьютер." />
                                 <CheckBox x:Name="LaunchAfterInstallCheckBox"
                                           Margin="0,24,0,0"
+                                          Foreground="{StaticResource TextPrimary}"
                                           IsChecked="True"
-                                          Content="Launch PC Remote" />
+                                          Content="Запустить PC Remote" />
                             </StackPanel>
                         </Grid>
                     </Grid>
@@ -395,7 +385,7 @@
 
             <Border Grid.Row="2"
                     Grid.Column="1"
-                    Margin="28,0,28,24"
+                    Margin="26,0,26,18"
                     Background="Transparent">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -410,31 +400,31 @@
                                FontSize="13"
                                Foreground="{StaticResource TextSecondary}"
                                TextWrapping="Wrap"
-                               Text="The installation contents stay the same. Only the external setup shell was updated." />
+                               Text="Установка выполняет те же действия, что и исходный setup." />
 
                     <StackPanel Grid.Column="1"
                                 Orientation="Horizontal"
                                 VerticalAlignment="Center">
                         <Button x:Name="BackButton"
-                                Width="116"
+                                Width="120"
                                 Height="44"
                                 Margin="0,0,12,0"
                                 Style="{StaticResource GhostButtonStyle}"
                                 Click="BackButton_Click"
-                                Content="Back" />
+                                Content="Назад" />
                         <Button x:Name="NextButton"
                                 Width="140"
                                 Height="44"
                                 Margin="0,0,12,0"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 Click="NextButton_Click"
-                                Content="Next" />
+                                Content="Далее" />
                         <Button x:Name="CancelButton"
                                 Width="120"
                                 Height="44"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Click="CancelButton_Click"
-                                Content="Cancel" />
+                                Content="Отмена" />
                     </StackPanel>
                 </Grid>
             </Border>
