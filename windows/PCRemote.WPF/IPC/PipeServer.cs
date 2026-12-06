@@ -1,10 +1,12 @@
-﻿using System.IO;
+using System.IO;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using PCRemote.Core.Logging;
+using PCRemote.Core.Models;
+using PCRemote.Core.Security;
 using WpfApp = System.Windows.Application;
 
 namespace PCRemote.WPF.IPC;
@@ -12,7 +14,6 @@ namespace PCRemote.WPF.IPC;
 public class PipeServer
 {
     private readonly FileLogger _logger = new();
-    private const string PipeName = "PCRemotePipe";
 
     [DllImport("user32.dll")]
     private static extern bool LockWorkStation();
@@ -36,9 +37,8 @@ public class PipeServer
             {
                 try
                 {
-                    using var server = new NamedPipeServerStream(
-                        PipeName,
-                        PipeDirection.In);
+                    using var server = NamedPipeSecurityFactory.CreateUserCommandServer(
+                        ServicePipeNames.CommandPipe);
 
                     await server.WaitForConnectionAsync();
 
@@ -58,7 +58,38 @@ public class PipeServer
 
     private void Execute(string command)
     {
-        switch (command.ToUpper())
+        if (command.StartsWith(ServicePipeEvents.PairedPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            WpfApp.Current?.Dispatcher?.BeginInvoke(() =>
+            {
+                QrWindowManager.CloseIfOpen();
+
+                if (WpfApp.Current.MainWindow is MainWindow mainWindow)
+                    _ = mainWindow.RefreshTrustedDevicesAsync();
+            });
+
+            return;
+        }
+
+        if (command.Equals(ServicePipeEvents.TrustedDevicesChanged, StringComparison.OrdinalIgnoreCase) ||
+            command.Equals(ServicePipeEvents.PairingReset, StringComparison.OrdinalIgnoreCase))
+        {
+            WpfApp.Current?.Dispatcher?.BeginInvoke(() =>
+            {
+                if (command.Equals(ServicePipeEvents.PairingReset, StringComparison.OrdinalIgnoreCase))
+                    QrWindowManager.CloseIfOpen();
+
+                if (WpfApp.Current.MainWindow is MainWindow mainWindow)
+                    _ = mainWindow.RefreshTrustedDevicesAsync();
+            });
+
+            return;
+        }
+
+        if (command.StartsWith("CONNECTED", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        switch (command.ToUpperInvariant())
         {
             case "LOCK":
                 LockWorkStation();
@@ -69,12 +100,6 @@ public class PipeServer
                     WM_SYSCOMMAND,
                     (IntPtr)SC_MONITORPOWER,
                     (IntPtr)2);
-                break;
-            case "CONNECTED":
-                WpfApp.Current?.Dispatcher?.BeginInvoke(() =>
-                {
-                    QrWindowManager.CloseIfOpen();
-                });
                 break;
         }
     }

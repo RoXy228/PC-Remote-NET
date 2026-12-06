@@ -1,4 +1,5 @@
 using System.Text.Json;
+using PCRemote.Core.Models;
 
 namespace PCRemote.Core.Security;
 
@@ -38,6 +39,23 @@ public class TrustedDeviceStore
             return _devices.Values
                 .OrderBy(d => d.DeviceName, StringComparer.OrdinalIgnoreCase)
                 .Select(Clone)
+                .ToList();
+        }
+    }
+
+    public IReadOnlyList<TrustedDeviceInfo> GetAllInfos()
+    {
+        lock (_gate)
+        {
+            return _devices.Values
+                .OrderBy(d => d.DeviceName, StringComparer.OrdinalIgnoreCase)
+                .Select(d => new TrustedDeviceInfo
+                {
+                    DeviceId = d.DeviceId,
+                    DeviceName = d.DeviceName,
+                    CreatedAtUtc = d.CreatedAtUtc,
+                    LastSeenAtUtc = d.LastSeenAtUtc
+                })
                 .ToList();
         }
     }

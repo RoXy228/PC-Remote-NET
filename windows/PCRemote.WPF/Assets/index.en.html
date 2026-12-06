@@ -147,8 +147,10 @@
             <h3>Configure the router</h3>
             <ul class="list">
               <li>Reserve a fixed local IP for the PC so the router rules keep pointing to the right machine.</li>
-              <li>Forward UDP 40000 to the PC for Wake-on-LAN.</li>
-              <li>Forward TCP 5055 to the same local address for PC Remote commands.</li>
+              <li>Inside the local network, the app sends Wake-on-LAN to the standard UDP ports 7 and 9.</li>
+              <li>The Windows PC Remote service listens on internal TCP port 5055.</li>
+              <li>For PC Remote commands, you can forward external TCP port 5055 to the same local address, internal port 5055.</li>
+              <li>If you have two PCs in the same local network, use different external TCP ports. Example: external 60000 -> internal 5055 for one PC, and another external port -> internal 5055 for the second.</li>
             </ul>
           </div>
         </div>
@@ -160,6 +162,8 @@
             <ul class="list">
               <li>The safest option is a VPN such as WireGuard or Tailscale, so you do not expose the control port directly to the internet.</li>
               <li>If you use direct port forwarding, set up <span class="ddns-link">DDNS</span> for a stable address and never share the QR code or screenshots of it.</li>
+              <li>For external Wake-on-LAN, use external UDP port 40000 in the usual case. On the router, you can forward it to internal UDP port 7 or 9 for that PC.</li>
+              <li>In the Android app PC settings, enter the actual external PC Remote port if it differs from 5055. For example, with a 60000 -> 5055 rule the phone must use port 60000.</li>
               <li>If your public IP changes, update the address in the app or use DDNS instead of a raw IP.</li>
             </ul>
           </div>
@@ -184,7 +188,7 @@
       <ul class="list" style="margin-top: 8px;">
         <li>A new phone will not pair if the QR window is already closed.</li>
         <li>The PC will not wake if WoL is disabled in BIOS or in the network adapter settings.</li>
-        <li>External access will fail if UDP or TCP forwarding is missing, or if the ISP gives you a private carrier-grade IP.</li>
+        <li>External access will fail if UDP or TCP forwarding is missing, if the phone uses the wrong external port, or if the ISP gives you a private carrier-grade IP.</li>
         <li>If the phone was reset or removed from trusted devices, pair it again with a fresh QR code.</li>
       </ul>
     </div>

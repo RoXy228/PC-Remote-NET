@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Threading;
 
 namespace PCRemote.Core.Security;
@@ -7,6 +7,7 @@ public class RateLimiter
 {
     private const int MaxFails = 5;
     private const int BlockMinutes = 2;
+    private const int FailureWindowMinutes = 2;
     private const int CleanupMinutes = 10;
 
     private class AttemptInfo
@@ -33,7 +34,13 @@ public class RateLimiter
     {
         var now = DateTime.UtcNow;
 
-        var info = _attempts.GetOrAdd(ip, _ => new AttemptInfo());
+        var info = _attempts.GetOrAdd(ip, _ => new AttemptInfo { LastAttempt = now });
+
+        // Если с момента последней ошибки прошло больше FailureWindowMinutes, сбрасываем накопленный счётчик
+        if ((now - info.LastAttempt).TotalMinutes > FailureWindowMinutes)
+        {
+            info.FailCount = 0;
+        }
 
         Interlocked.Increment(ref info.FailCount);
         info.LastAttempt = now;
@@ -46,6 +53,7 @@ public class RateLimiter
 
         Cleanup(now);
     }
+
 
     public void RegisterSuccess(string ip)
     {

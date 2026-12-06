@@ -6,19 +6,19 @@ namespace PCRemote.Core.Logging;
 
 public class FileLogger
 {
-    private readonly string _logPath;
     private readonly object _lock = new();
+    private readonly string _fallbackLogPath;
+    private string _logPath;
 
     private const long MaxSizeBytes = 5 * 1024 * 1024;
 
     public FileLogger()
     {
-        var folder = ProgramDataPaths.RootDirectory;
-
-        if (!Directory.Exists(folder))
-            Directory.CreateDirectory(folder);
-
-        _logPath = ProgramDataPaths.LogPath;
+        _fallbackLogPath = EnsureLogPath(ProgramDataPaths.UserRootDirectory, ProgramDataPaths.UserLogPath)
+            ?? EnsureLogPath(Path.Combine(Path.GetTempPath(), "PCRemote"), Path.Combine(Path.GetTempPath(), "PCRemote", "logs.txt"))
+            ?? Path.Combine(Path.GetTempPath(), "PCRemote", "logs.txt");
+        _logPath = EnsureLogPath(ProgramDataPaths.RootDirectory, ProgramDataPaths.LogPath)
+            ?? _fallbackLogPath;
     }
 
     public void Log(string message)
@@ -27,8 +27,11 @@ public class FileLogger
 
         lock (_lock)
         {
-            RotateIfNeeded();
-            File.AppendAllText(_logPath, line + Environment.NewLine, Encoding.UTF8);
+            if (!TryAppendLine(_logPath, line) && !string.Equals(_logPath, _fallbackLogPath, StringComparison.OrdinalIgnoreCase))
+            {
+                _logPath = _fallbackLogPath;
+                TryAppendLine(_logPath, line);
+            }
         }
     }
 
@@ -37,23 +40,57 @@ public class FileLogger
         Log($"{LocalizationManager.GetString(StringKeys.ErrorPrefix)}: {message}");
     }
 
-    private void RotateIfNeeded()
+    private static string? EnsureLogPath(string folder, string logPath)
     {
-        if (!File.Exists(_logPath))
+        try
+        {
+            Directory.CreateDirectory(folder);
+
+            using var stream = new FileStream(
+                logPath,
+                FileMode.OpenOrCreate,
+                FileAccess.ReadWrite,
+                FileShare.ReadWrite);
+
+            return logPath;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private bool TryAppendLine(string logPath, string line)
+    {
+        try
+        {
+            RotateIfNeeded(logPath);
+            File.AppendAllText(logPath, line + Environment.NewLine, Encoding.UTF8);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void RotateIfNeeded(string logPath)
+    {
+        if (!File.Exists(logPath))
             return;
 
-        var info = new FileInfo(_logPath);
+        var info = new FileInfo(logPath);
 
         if (info.Length < MaxSizeBytes)
             return;
 
-        var lines = File.ReadAllLines(_logPath).ToList();
+        var lines = File.ReadAllLines(logPath).ToList();
 
         var removeCount = lines.Count / 10;
         if (removeCount <= 0)
             removeCount = 1;
 
         lines.RemoveRange(0, removeCount);
-        File.WriteAllLines(_logPath, lines, Encoding.UTF8);
+        File.WriteAllLines(logPath, lines, Encoding.UTF8);
     }
 }

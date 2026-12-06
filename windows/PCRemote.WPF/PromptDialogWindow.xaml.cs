@@ -1,10 +1,20 @@
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
+using MediaColor = System.Windows.Media.Color;
+using ScaleTransform = System.Windows.Media.ScaleTransform;
+using SolidColorBrush = System.Windows.Media.SolidColorBrush;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 
 namespace PCRemote.WPF;
+
+public enum PromptDialogKind
+{
+    Info,
+    Warning,
+    Error
+}
 
 public partial class PromptDialogWindow : Window
 {
@@ -14,7 +24,8 @@ public partial class PromptDialogWindow : Window
         string title,
         string message,
         string primaryButtonText,
-        string? secondaryButtonText = null)
+        string? secondaryButtonText = null,
+        PromptDialogKind kind = PromptDialogKind.Info)
     {
         InitializeComponent();
 
@@ -22,6 +33,7 @@ public partial class PromptDialogWindow : Window
         TitleText.Text = title;
         MessageText.Text = message;
         PrimaryButtonControl.Content = primaryButtonText;
+        ApplyVisualKind(kind);
 
         if (string.IsNullOrWhiteSpace(secondaryButtonText))
         {
@@ -40,9 +52,10 @@ public partial class PromptDialogWindow : Window
         string title,
         string message,
         string primaryButtonText,
-        string secondaryButtonText)
+        string secondaryButtonText,
+        PromptDialogKind kind = PromptDialogKind.Warning)
     {
-        var dialog = new PromptDialogWindow(title, message, primaryButtonText, secondaryButtonText)
+        var dialog = new PromptDialogWindow(title, message, primaryButtonText, secondaryButtonText, kind)
         {
             Owner = ResolveOwner(owner)
         };
@@ -54,9 +67,10 @@ public partial class PromptDialogWindow : Window
         Window? owner,
         string title,
         string message,
-        string buttonText)
+        string buttonText,
+        PromptDialogKind kind = PromptDialogKind.Info)
     {
-        var dialog = new PromptDialogWindow(title, message, buttonText)
+        var dialog = new PromptDialogWindow(title, message, buttonText, kind: kind)
         {
             Owner = ResolveOwner(owner)
         };
@@ -85,8 +99,8 @@ public partial class PromptDialogWindow : Window
         var scale = new DoubleAnimation(0.96, 1, TimeSpan.FromMilliseconds(170));
 
         BeginAnimation(OpacityProperty, fade);
-        CardScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, scale);
-        CardScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, scale);
+        CardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scale);
+        CardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scale);
     }
 
     private void Primary_Click(object sender, RoutedEventArgs e)
@@ -133,7 +147,39 @@ public partial class PromptDialogWindow : Window
         };
 
         BeginAnimation(OpacityProperty, fade);
-        CardScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, scale);
-        CardScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, scale);
+        CardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scale);
+        CardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scale);
+    }
+
+    private void ApplyVisualKind(PromptDialogKind kind)
+    {
+        var accent = kind switch
+        {
+            PromptDialogKind.Warning => MediaColor.FromRgb(0xD9, 0x4C, 0x5F),
+            PromptDialogKind.Error => MediaColor.FromRgb(0xD9, 0x4C, 0x5F),
+            _ => MediaColor.FromRgb(0x2E, 0x7B, 0xD6)
+        };
+
+        var bubble = kind switch
+        {
+            PromptDialogKind.Warning => MediaColor.FromRgb(0x3E, 0x18, 0x22),
+            PromptDialogKind.Error => MediaColor.FromRgb(0x3E, 0x18, 0x22),
+            _ => MediaColor.FromRgb(0x1C, 0x3A, 0x5D)
+        };
+
+        var glyph = kind switch
+        {
+            PromptDialogKind.Warning => "!",
+            PromptDialogKind.Error => "×",
+            _ => "i"
+        };
+
+        var foreground = MediaColor.FromRgb(0xFF, 0xFF, 0xFF);
+
+        AccentBar.Background = new SolidColorBrush(accent);
+        IconBubble.Background = new SolidColorBrush(bubble);
+        IconText.Text = glyph;
+        PrimaryButtonControl.Background = new SolidColorBrush(accent);
+        PrimaryButtonControl.Foreground = new SolidColorBrush(foreground);
     }
 }

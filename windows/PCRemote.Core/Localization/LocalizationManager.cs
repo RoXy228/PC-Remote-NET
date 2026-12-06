@@ -55,20 +55,16 @@ public static class LocalizationManager
 
     public static void SaveLanguage(AppLanguage language)
     {
-        var folder = GetSettingsDirectory();
-        Directory.CreateDirectory(folder);
-
-        var path = GetSettingsPath();
-        var json = JsonSerializer.Serialize(new LocalizationSettings
+        var settings = new LocalizationSettings
         {
             Language = language
-        }, new JsonSerializerOptions
-        {
-            WriteIndented = true
-        });
+        };
 
-        File.WriteAllText(path, json);
-        _lastSettingsWriteUtc = File.GetLastWriteTimeUtc(path);
+        var userSettingsSaved = TryWriteSettings(GetSettingsPath(), settings, updateTimestamp: true);
+        TryWriteSettings(GetLegacySettingsPath(), settings, updateTimestamp: false);
+
+        if (!userSettingsSaved)
+            _lastSettingsWriteUtc = DateTime.MinValue;
     }
 
     public static AppLanguage LoadLanguage()
@@ -120,20 +116,26 @@ public static class LocalizationManager
 
     private static void RefreshFromSettingsIfNeeded()
     {
-        var path = GetSettingsPath();
-        if (!File.Exists(path))
-            return;
-
-        var lastWriteUtc = File.GetLastWriteTimeUtc(path);
-        if (lastWriteUtc <= _lastSettingsWriteUtc)
-            return;
-
-        lock (SyncRoot)
+        try
         {
+            var path = GetExistingSettingsPath();
+            if (path == null)
+                return;
+
+            var lastWriteUtc = File.GetLastWriteTimeUtc(path);
             if (lastWriteUtc <= _lastSettingsWriteUtc)
                 return;
 
-            ApplyLanguageInternal(LoadLanguageInternal(), raiseEvent: true);
+            lock (SyncRoot)
+            {
+                if (lastWriteUtc <= _lastSettingsWriteUtc)
+                    return;
+
+                ApplyLanguageInternal(LoadLanguageInternal(), raiseEvent: true);
+            }
+        }
+        catch
+        {
         }
     }
 
@@ -152,8 +154,17 @@ public static class LocalizationManager
         CultureInfo.DefaultThreadCurrentCulture = _currentCulture;
         CultureInfo.DefaultThreadCurrentUICulture = _currentCulture;
 
-        if (File.Exists(GetSettingsPath()))
-            _lastSettingsWriteUtc = File.GetLastWriteTimeUtc(GetSettingsPath());
+        try
+        {
+            var path = GetExistingSettingsPath();
+            _lastSettingsWriteUtc = path == null
+                ? DateTime.MinValue
+                : File.GetLastWriteTimeUtc(path);
+        }
+        catch
+        {
+            _lastSettingsWriteUtc = DateTime.MinValue;
+        }
 
         if (raiseEvent)
             LanguageChanged?.Invoke(null, EventArgs.Empty);
@@ -161,12 +172,12 @@ public static class LocalizationManager
 
     private static AppLanguage LoadLanguageInternal()
     {
-        var path = GetSettingsPath();
-        if (!File.Exists(path))
-            return AppLanguage.FollowSystem;
-
         try
         {
+            var path = GetExistingSettingsPath();
+            if (path == null)
+                return AppLanguage.FollowSystem;
+
             var json = File.ReadAllText(path);
             var settings = JsonSerializer.Deserialize<LocalizationSettings>(json);
             return settings?.Language ?? AppLanguage.FollowSystem;
@@ -179,12 +190,55 @@ public static class LocalizationManager
 
     private static string GetSettingsDirectory()
     {
-        return Security.ProgramDataPaths.RootDirectory;
+        return Security.ProgramDataPaths.UserRootDirectory;
+    }
+
+    private static string? GetExistingSettingsPath()
+    {
+        var userPath = GetSettingsPath();
+        if (File.Exists(userPath))
+            return userPath;
+
+        var legacyPath = GetLegacySettingsPath();
+        return File.Exists(legacyPath)
+            ? legacyPath
+            : null;
     }
 
     private static string GetSettingsPath()
     {
+        return Security.ProgramDataPaths.UserSettingsPath;
+    }
+
+    private static string GetLegacySettingsPath()
+    {
         return Security.ProgramDataPaths.SettingsPath;
+    }
+
+    private static bool TryWriteSettings(string path, LocalizationSettings settings, bool updateTimestamp)
+    {
+        try
+        {
+            var folder = Path.GetDirectoryName(path);
+            if (!string.IsNullOrWhiteSpace(folder))
+                Directory.CreateDirectory(folder);
+
+            var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions
+            {
+                WriteIndented = true
+            });
+
+            File.WriteAllText(path, json);
+
+            if (updateTimestamp)
+                _lastSettingsWriteUtc = File.GetLastWriteTimeUtc(path);
+
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private sealed class LocalizationSettings

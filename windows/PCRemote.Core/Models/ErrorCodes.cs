@@ -1,4 +1,4 @@
-﻿namespace PCRemote.Core.Models;
+namespace PCRemote.Core.Models;
 
 public static class ErrorCodes
 {
@@ -12,5 +12,6 @@ public static class ErrorCodes
     public const string DeviceNotTrusted = "DEVICE_NOT_TRUSTED";
     public const string InvalidSignature = "INVALID_SIGNATURE";
     public const string PairingNotActive = "PAIRING_NOT_ACTIVE";
+    public const string Unauthorized = "UNAUTHORIZED";
     public const string InternalError = "INTERNAL_ERROR";
 }

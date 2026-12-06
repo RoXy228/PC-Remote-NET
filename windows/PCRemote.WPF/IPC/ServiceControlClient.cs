@@ -10,14 +10,36 @@ namespace PCRemote.WPF.IPC;
 
 public static class ServiceControlClient
 {
-    public static async Task<IReadOnlyList<TrustedDevice>> GetTrustedDevicesAsync()
+    public static async Task<IReadOnlyList<TrustedDeviceInfo>> GetTrustedDevicesAsync()
     {
         var response = await SendAsync(new ServiceControlRequest
         {
             Command = ServiceControlCommands.GetTrustedDevices
         });
 
-        return DeserializeData<List<TrustedDevice>>(response) ?? [];
+        return DeserializeData<List<TrustedDeviceInfo>>(response) ?? [];
+    }
+
+    public static async Task<RegisterTrustedDeviceResponse> RegisterTrustedDeviceAsync(
+        string deviceId,
+        string deviceName,
+        string devicePublicKey)
+    {
+        var requestPayload = JsonSerializer.Serialize(new RegisterTrustedDeviceRequest
+        {
+            DeviceId = deviceId,
+            DeviceName = deviceName,
+            DevicePublicKey = devicePublicKey
+        });
+
+        var response = await SendAsync(new ServiceControlRequest
+        {
+            Command = ServiceControlCommands.RegisterTrustedDevice,
+            Data = requestPayload
+        });
+
+        return DeserializeData<RegisterTrustedDeviceResponse>(response)
+            ?? throw new InvalidOperationException("Missing device registration payload");
     }
 
     public static async Task<PairingSessionInfo> BeginPairingAsync(int durationSeconds)
@@ -54,6 +76,22 @@ public static class ServiceControlClient
         await SendAsync(new ServiceControlRequest
         {
             Command = ServiceControlCommands.ResetSecurity
+        });
+    }
+
+    public static async Task StopServiceAsync()
+    {
+        await SendAsync(new ServiceControlRequest
+        {
+            Command = ServiceControlCommands.StopService
+        });
+    }
+
+    public static async Task RestartServiceAsync()
+    {
+        await SendAsync(new ServiceControlRequest
+        {
+            Command = ServiceControlCommands.RestartService
         });
     }
 

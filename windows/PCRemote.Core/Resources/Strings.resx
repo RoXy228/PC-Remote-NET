@@ -17,8 +17,11 @@
   <data name="ServiceStatusChecking" xml:space="preserve"><value>Checking...</value></data>
   <data name="ServiceStatusRunning" xml:space="preserve"><value>Running</value></data>
   <data name="ServiceStatusStopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="ServiceStatusDisabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="ServiceStatusStarting" xml:space="preserve"><value>Starting service...</value></data>
   <data name="ServiceStatusRestarting" xml:space="preserve"><value>Restarting service...</value></data>
   <data name="ServiceStatusNotInstalled" xml:space="preserve"><value>Service is not installed</value></data>
+  <data name="StartButton" xml:space="preserve"><value>Start</value></data>
   <data name="RestartButton" xml:space="preserve"><value>Restart</value></data>
   <data name="StopButton" xml:space="preserve"><value>Stop</value></data>
   <data name="NetworkSectionTitle" xml:space="preserve"><value>Network details</value></data>
@@ -42,6 +45,9 @@
   <data name="ResetPairingsConfirmation" xml:space="preserve"><value>This will remove all trusted devices and generate a new pairing key. Continue?</value></data>
   <data name="SecurityOperationFailedMessage" xml:space="preserve"><value>Security operation failed.</value></data>
   <data name="SecurityServiceUnavailableMessage" xml:space="preserve"><value>PCRemote service is stopped. Start or restart the service and try again.</value></data>
+  <data name="NetworkRefreshFailedMessage" xml:space="preserve"><value>Unable to refresh network information.</value></data>
+  <data name="ServiceStopFailedMessage" xml:space="preserve"><value>Unable to stop the service. Details were written to the PCRemote log.</value></data>
+  <data name="GuideOpenFailedMessage" xml:space="preserve"><value>Unable to open the guide.</value></data>
   <data name="PairingTimeRemainingFormat" xml:space="preserve"><value>Pairing is active for {0}</value></data>
   <data name="GuideButtonToolTip" xml:space="preserve"><value>Open guide</value></data>
   <data name="WaitingForNetwork" xml:space="preserve"><value>waiting for network...</value></data>
@@ -49,7 +55,12 @@
   <data name="ExternalIpUnavailableState" xml:space="preserve"><value>unavailable</value></data>
   <data name="AdminRequiredMessage" xml:space="preserve"><value>Administrator privileges are required.</value></data>
   <data name="ExternalIpUnavailableMessage" xml:space="preserve"><value>External IP is unavailable.</value></data>
+  <data name="ServiceStartFailedMessage" xml:space="preserve"><value>Unable to start the service. Details were written to the PCRemote log.</value></data>
+  <data name="ServiceRestartFailedMessage" xml:space="preserve"><value>Unable to restart the service. Details were written to the PCRemote log.</value></data>
+  <data name="ServiceDisabledActionFailedMessage" xml:space="preserve"><value>The service is disabled in Windows and could not be restored automatically. Check Windows Services and try again.</value></data>
+  <data name="ServiceNotInstalledActionMessage" xml:space="preserve"><value>The PCRemote service is not installed or unavailable.</value></data>
   <data name="TrayOpenButton" xml:space="preserve"><value>Open</value></data>
+  <data name="TrayStartServiceButton" xml:space="preserve"><value>Start service</value></data>
   <data name="TrayRestartServiceButton" xml:space="preserve"><value>Restart service</value></data>
   <data name="TrayExitButton" xml:space="preserve"><value>Exit</value></data>
   <data name="TrayServiceStatusFormat" xml:space="preserve"><value>Service: {0}</value></data>

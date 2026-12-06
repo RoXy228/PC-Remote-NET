@@ -70,7 +70,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border Background="{TemplateBinding Background}"
-                        CornerRadius="10"
+                        CornerRadius="12"
                         SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center"
                                       VerticalAlignment="Center"/>
@@ -103,8 +103,9 @@
 
         <!-- Кнопки заголовка -->
         <Style x:Key="TitleBarButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="45"/>
-            <Setter Property="Height" Value="45"/>
+            <Setter Property="Width" Value="39"/>
+            <Setter Property="Height" Value="39"/>
+            <Setter Property="Margin" Value="1"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -115,7 +116,9 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bg"
-                        Background="{TemplateBinding Background}">
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="9"
+                        SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center"
                                       VerticalAlignment="Center"/>
                         </Border>
@@ -137,15 +140,15 @@
         <!-- Карточка -->
         <Style x:Key="CardStyle" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource BgPanel}" />
-            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="CornerRadius" Value="18" />
             <Setter Property="Padding" Value="20" />
-            <Setter Property="Margin" Value="10" />
+            <Setter Property="Margin" Value="12" />
             <Setter Property="Effect">
                 <Setter.Value>
-                    <DropShadowEffect BlurRadius="15"
+                    <DropShadowEffect BlurRadius="24"
                                       ShadowDepth="0"
                                       Color="#000000"
-                                      Opacity="0.4"/>
+                                      Opacity="0.45"/>
                 </Setter.Value>
             </Setter>
 
@@ -153,10 +156,10 @@
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Effect">
                         <Setter.Value>
-                            <DropShadowEffect BlurRadius="25"
+                            <DropShadowEffect BlurRadius="28"
                                               ShadowDepth="0"
                                               Color="#1B75D0"
-                                              Opacity="0.7"/>
+                                              Opacity="0.55"/>
                         </Setter.Value>
                     </Setter>
                 </Trigger>
@@ -167,23 +170,23 @@
             <Setter Property="Background" Value="{StaticResource BgSurfaceAlt}" />
             <Setter Property="BorderBrush" Value="{StaticResource StrokeSubtle}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="16" />
-            <Setter Property="Padding" Value="12" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="Padding" Value="14" />
         </Style>
 
         <Style x:Key="DeviceListHeaderStyle" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource BgSurface}" />
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="16,12" />
         </Style>
 
         <Style x:Key="DeviceListRowStyle" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource BgSurface}" />
             <Setter Property="BorderBrush" Value="{StaticResource StrokeSubtle}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="14" />
-            <Setter Property="Padding" Value="14,12" />
-            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="Margin" Value="0,0,0,12" />
 
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
@@ -198,10 +201,10 @@
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
             <Setter Property="BorderBrush" Value="#366A97" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="14,5" />
+            <Setter Property="Padding" Value="12,5" />
             <Setter Property="Margin" Value="0" />
             <Setter Property="Height" Value="34" />
-            <Setter Property="MinWidth" Value="132" />
+            <Setter Property="MinWidth" Value="118" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontSize" Value="12" />
@@ -214,7 +217,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="14"
+                                CornerRadius="16"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center"/>
@@ -256,7 +259,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="10"
+                                CornerRadius="12"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center" />

@@ -7,8 +7,10 @@ using PCRemote.WPF.IPC;
 using Microsoft.Win32;
 using System.Diagnostics;
 using PCRemote.Core.Logging;
+using PCRemote.Core.Localization;
+using PCRemote.WPF.Services;
 using Application = System.Windows.Application;
-using MessageBox = System.Windows.MessageBox;
+using PCRemote.WPF.Pairing;
 
 namespace PCRemote.WPF
 {
@@ -24,11 +26,21 @@ namespace PCRemote.WPF
         {
             RegisterExceptionHandlers();
 
+            // URI activation must be deferred until after the single-instance
+            // check.  Previously a second process started pairing itself and
+            // only then forwarded the URI to the primary process, which could
+            // result in two prompts and a race for the one-time pairing slot.
+            string? pairingActivation = null;
+
             if (e.Args.Length > 0)
             {
                 if (e.Args[0] == "--autostart")
                 {
                     IsAutoStart = true;
+                }
+                else if (e.Args[0].StartsWith("pcremote://", StringComparison.OrdinalIgnoreCase))
+                {
+                    pairingActivation = e.Args[0];
                 }
                 else
                 {
@@ -43,6 +55,11 @@ namespace PCRemote.WPF
 
             if (!createdNew)
             {
+                if (e.Args.Length > 0 && e.Args[0].StartsWith("pcremote://", StringComparison.OrdinalIgnoreCase))
+                    // Do not fire-and-forget here: the secondary process is
+                    // shut down immediately and can terminate before the
+                    // asynchronous pipe write reaches the primary instance.
+                    AppActivationPipe.TrySend(e.Args[0]);
                 Shutdown();
                 return;
             }
@@ -52,6 +69,33 @@ namespace PCRemote.WPF
             base.OnStartup(e);
 
             _pipeServer.Start();
+            AppActivationPipe.Start(activation =>
+            {
+                Dispatcher.BeginInvoke(() => HandlePairingActivation(activation));
+                return Task.CompletedTask;
+            });
+
+            // The dispatcher and MainWindow are initialized only after
+            // Application.OnStartup.  Queue the first activation now so the
+            // confirmation dialog is shown by the primary UI instance.
+            if (pairingActivation is not null)
+                HandlePairingActivation(pairingActivation);
+        }
+
+        private void HandlePairingActivation(string activation)
+        {
+            Dispatcher.BeginInvoke(async () =>
+            {
+                try
+                {
+                    await HaPairingBridge.HandleAsync(activation, MainWindow);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError($"Home Assistant pairing failed: {ex}");
+                    ShowUnexpectedErrorDialog();
+                }
+            });
         }
         private void RegisterExceptionHandlers()
         {
@@ -85,31 +129,24 @@ namespace PCRemote.WPF
             {
                 if (args[0] == "restart-service")
                 {
-                    using var sc = new ServiceController("PCRemoteService");
-
-                    if (sc.Status == ServiceControllerStatus.Running)
-                    {
-                        sc.Stop();
-                        sc.WaitForStatus(ServiceControllerStatus.Stopped);
-                    }
-
-                    sc.Start();
+                    ServiceLifecycleManager.ExecutePrimaryAction(_logger);
+                    Environment.ExitCode = 0;
+                    return;
                 }
 
                 if (args[0] == "stop-service")
                 {
-                    using var sc = new ServiceController("PCRemoteService");
-
-                    if (sc.Status == ServiceControllerStatus.Running)
-                    {
-                        sc.Stop();
-                        sc.WaitForStatus(ServiceControllerStatus.Stopped);
-                    }
+                    ServiceLifecycleManager.StopService(_logger);
+                    Environment.ExitCode = 0;
+                    return;
                 }
+
+                Environment.ExitCode = 1;
             }
-            catch
+            catch (Exception ex)
             {
-                _logger.LogError($"Elevated command failed: {string.Join(' ', args)}");
+                _logger.LogError($"Elevated command failed: {string.Join(' ', args)} | {ex}");
+                Environment.ExitCode = 1;
             }
         }
 
@@ -145,11 +182,12 @@ namespace PCRemote.WPF
             {
                 Dispatcher.Invoke(() =>
                 {
-                    MessageBox.Show(
-                        "Произошла непредвиденная ошибка интерфейса. Подробности записаны в лог.",
-                        "PC Remote",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                    PromptDialogWindow.ShowMessage(
+                        null,
+                        LocalizationManager.GetString(StringKeys.ProductName),
+                        LocalizationManager.GetString(StringKeys.UnexpectedUiErrorMessage),
+                        LocalizationManager.GetString(StringKeys.OkButton),
+                        PromptDialogKind.Error);
                 });
             }
             catch

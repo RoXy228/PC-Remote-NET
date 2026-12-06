@@ -8,10 +8,12 @@ using PCRemote.Core.Security;
 using PCRemote.Service.IPC;
 using PCRemote.Service.Security;
 using PCRemote.Service.SystemControl;
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Runtime.Versioning;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -30,11 +32,13 @@ public class Worker : BackgroundService
     private const int DefaultPairingWindowSeconds = 5 * 60;
     private const int RemoteRequestVersion = 2;
     private const int RequestEnvelopeVersion = 2;
+    private const int UntrustedRequestMaxClockSkewSeconds = 30;
+    private const int TrustedRequestMaxClockSkewSeconds = 10 * 60;
     private const string PairCommand = "PAIR";
     private static readonly byte[] RequestEnvelopePrefix = Encoding.ASCII.GetBytes("PCR2");
-    private static readonly TimeSpan TlsHandshakeTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan LengthReadTimeout = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan PayloadReadTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan TlsHandshakeTimeout = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan LengthReadTimeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan PayloadReadTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan ResponseWriteTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan ClientIdleTimeout = TimeSpan.FromSeconds(15);
 
@@ -49,6 +53,7 @@ public class Worker : BackgroundService
 
     private X509Certificate2 _certificate = TlsCertificateManager.GetOrCreateCertificate();
     private bool _hasClientConnected;
+    private int? _pairingOwnerProcessId;
 
     public Worker(ILogger<Worker> logger)
     {
@@ -64,7 +69,9 @@ public class Worker : BackgroundService
 
         FirewallManager.EnsureRule(Port);
 
-        var controlPipeTask = RunControlPipeServerAsync(stoppingToken);
+        var controlPipeTask = OperatingSystem.IsWindows()
+            ? RunControlPipeServerAsync(stoppingToken)
+            : Task.CompletedTask;
         var listener = new TcpListener(IPAddress.Any, Port);
         listener.Start();
 
@@ -73,7 +80,22 @@ public class Worker : BackgroundService
             while (!stoppingToken.IsCancellationRequested)
             {
                 var client = await listener.AcceptTcpClientAsync(stoppingToken);
-                await _clientLimiter.WaitAsync(stoppingToken);
+
+                var clientIp = ((IPEndPoint)client.Client.RemoteEndPoint!).Address.ToString();
+                if (_rateLimiter.IsBlocked(clientIp))
+                {
+                    _fileLogger.Log($"Blocked IP {clientIp} rejected on accept.");
+                    client.Close();
+                    continue;
+                }
+
+                var acquired = await _clientLimiter.WaitAsync(TimeSpan.FromMilliseconds(500), stoppingToken);
+                if (!acquired)
+                {
+                    _fileLogger.LogError($"Connection pool exhausted ({MaxConcurrentClients}/{MaxConcurrentClients}). Rejecting connection from {clientIp}.");
+                    client.Close();
+                    continue;
+                }
 
                 _ = Task.Run(async () =>
                 {
@@ -85,9 +107,10 @@ public class Worker : BackgroundService
                     {
                         _clientLimiter.Release();
                     }
-                }, stoppingToken);
+                });
             }
         }
+
         catch (OperationCanceledException)
         {
         }
@@ -105,20 +128,20 @@ public class Worker : BackgroundService
         }
     }
 
+    [SupportedOSPlatform("windows")]
     private async Task RunControlPipeServerAsync(CancellationToken token)
     {
         while (!token.IsCancellationRequested)
         {
             try
             {
-                using var server = new NamedPipeServerStream(
-                    ServicePipeNames.ControlPipe,
-                    PipeDirection.InOut,
-                    1,
-                    PipeTransmissionMode.Byte,
-                    PipeOptions.Asynchronous);
+                using var server = NamedPipeSecurityFactory.CreateServiceControlServer(
+                    ServicePipeNames.ControlPipe);
 
                 await server.WaitForConnectionAsync(token);
+
+                using var pipeCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+                pipeCts.CancelAfter(TimeSpan.FromSeconds(5));
 
                 using var reader = new StreamReader(
                     server,
@@ -129,18 +152,19 @@ public class Worker : BackgroundService
 
                 ServiceControlResponse response;
 
-                if (!ControlPipeAuthorization.IsAuthorized(server))
+                var access = ControlPipeAuthorization.GetClientAccess(server);
+                if (access == PipeClientAccess.None)
                 {
                     response = new ServiceControlResponse
                     {
                         Ok = false,
-                        ErrorCode = ErrorCodes.InternalError,
+                        ErrorCode = ErrorCodes.Unauthorized,
                         Message = LocalizationManager.GetString(StringKeys.AdminRequiredMessage)
                     };
                 }
                 else
                 {
-                    var requestJson = await reader.ReadLineAsync();
+                    var requestJson = await ReadLineWithLimitAsync(reader, 65536, pipeCts.Token);
                     if (string.IsNullOrWhiteSpace(requestJson))
                     {
                         response = new ServiceControlResponse
@@ -160,15 +184,22 @@ public class Worker : BackgroundService
                                 ErrorCode = ErrorCodes.InvalidPacket,
                                 Message = LocalizationManager.GetString(StringKeys.InvalidRequestFormatError)
                             }
-                            : HandleControlRequest(request);
+                            : HandleControlRequest(
+                                request,
+                                access,
+                                ControlPipeAuthorization.GetInstalledPairingClientProcessId(server));
                     }
                 }
 
-                await WriteControlResponseAsync(server, response, token);
+                await WriteControlResponseAsync(server, response, pipeCts.Token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw;
             }
             catch (OperationCanceledException)
             {
-                throw;
+                _fileLogger.LogError("Таймаут операции именованного канала (лимит 5 с).");
             }
             catch (Exception ex)
             {
@@ -178,21 +209,86 @@ public class Worker : BackgroundService
         }
     }
 
-    private ServiceControlResponse HandleControlRequest(ServiceControlRequest request)
+    private static async Task<string?> ReadLineWithLimitAsync(TextReader reader, int maxChars, CancellationToken token)
+    {
+        var sb = new StringBuilder();
+        var buffer = new char[1];
+        while (await reader.ReadAsync(buffer.AsMemory(0, 1), token) > 0)
+        {
+            var ch = buffer[0];
+            if (ch == '\r')
+                continue;
+            if (ch == '\n')
+                return sb.ToString();
+
+            sb.Append(ch);
+            if (sb.Length > maxChars)
+                throw new InvalidDataException("Control pipe request exceeded maximum size limit.");
+        }
+
+        return sb.Length > 0 ? sb.ToString() : null;
+    }
+
+    private ServiceControlResponse HandleControlRequest(
+        ServiceControlRequest request,
+        PipeClientAccess access,
+        int? pairingClientProcessId)
     {
         var command = request.Command.Trim().ToUpperInvariant();
+
+        if ((command is ServiceControlCommands.BeginPairing
+            or ServiceControlCommands.EndPairing
+            or ServiceControlCommands.RegisterTrustedDevice)
+            && pairingClientProcessId is null)
+        {
+            return new ServiceControlResponse
+            {
+                Ok = false,
+                ErrorCode = ErrorCodes.Unauthorized,
+                Message = "Сопряжение разрешено только приложению PC Remote."
+            };
+        }
+
+        if ((command is ServiceControlCommands.EndPairing or ServiceControlCommands.RegisterTrustedDevice)
+            && _pairingOwnerProcessId != pairingClientProcessId)
+        {
+            return new ServiceControlResponse
+            {
+                Ok = false,
+                ErrorCode = ErrorCodes.Unauthorized,
+                Message = "Сеанс сопряжения принадлежит другому процессу PC Remote."
+            };
+        }
+
+        if (command is ServiceControlCommands.StopService
+            or ServiceControlCommands.RestartService
+            or ServiceControlCommands.ResetSecurity)
+        {
+            if (access != PipeClientAccess.Administrator)
+            {
+                return new ServiceControlResponse
+                {
+                    Ok = false,
+                    ErrorCode = ErrorCodes.Unauthorized,
+                    Message = LocalizationManager.GetString(StringKeys.AdminRequiredMessage)
+                };
+            }
+        }
 
         return command switch
         {
             ServiceControlCommands.GetTrustedDevices => new ServiceControlResponse
             {
                 Ok = true,
-                Data = JsonSerializer.Serialize(_trustedDevices.GetAll())
+                Data = JsonSerializer.Serialize(_trustedDevices.GetAllInfos())
             },
             ServiceControlCommands.RemoveTrustedDevice => RemoveTrustedDevice(request.DeviceId),
-            ServiceControlCommands.BeginPairing => BeginPairing(request.DurationSeconds),
+            ServiceControlCommands.BeginPairing => BeginPairing(request.DurationSeconds, pairingClientProcessId!.Value),
             ServiceControlCommands.EndPairing => EndPairing(),
+            ServiceControlCommands.RegisterTrustedDevice => RegisterTrustedDevice(request.Data, pairingClientProcessId!.Value),
             ServiceControlCommands.ResetSecurity => ResetSecurity(),
+            ServiceControlCommands.StopService => StopService(),
+            ServiceControlCommands.RestartService => RestartService(),
             _ => new ServiceControlResponse
             {
                 Ok = false,
@@ -212,6 +308,7 @@ public class Worker : BackgroundService
         await stream.WriteAsync(bytes, token);
         await stream.FlushAsync(token);
     }
+
 
     private ServiceControlResponse RemoveTrustedDevice(string? deviceId)
     {
@@ -237,13 +334,14 @@ public class Worker : BackgroundService
         };
     }
 
-    private ServiceControlResponse BeginPairing(int durationSeconds)
+    private ServiceControlResponse BeginPairing(int durationSeconds, int ownerProcessId)
     {
         var requestedDurationSeconds = durationSeconds <= 0
             ? DefaultPairingWindowSeconds
             : durationSeconds;
 
         var pairingSession = _pairingSession.Begin(TimeSpan.FromSeconds(requestedDurationSeconds));
+        _pairingOwnerProcessId = ownerProcessId;
         var payload = new PairingSessionInfo
         {
             PairingKeyBase64 = Convert.ToBase64String(pairingSession.PairingKey),
@@ -261,6 +359,7 @@ public class Worker : BackgroundService
     private ServiceControlResponse EndPairing()
     {
         _pairingSession.End();
+        _pairingOwnerProcessId = null;
 
         return new ServiceControlResponse
         {
@@ -268,9 +367,104 @@ public class Worker : BackgroundService
         };
     }
 
+    private ServiceControlResponse RegisterTrustedDevice(string? data, int ownerProcessId)
+    {
+        if (!_pairingSession.IsActive() || _pairingOwnerProcessId != ownerProcessId)
+        {
+            return new ServiceControlResponse
+            {
+                Ok = false,
+                ErrorCode = ErrorCodes.Unauthorized,
+                Message = "Сеанс сопряжения не активен."
+            };
+        }
+
+        if (string.IsNullOrWhiteSpace(data))
+        {
+            return new ServiceControlResponse
+            {
+                Ok = false,
+                ErrorCode = ErrorCodes.InvalidPacket,
+                Message = LocalizationManager.GetString(StringKeys.InvalidRequestFormatError)
+            };
+        }
+
+        RegisterTrustedDeviceRequest? req;
+        try
+        {
+            req = JsonSerializer.Deserialize<RegisterTrustedDeviceRequest>(data);
+        }
+        catch
+        {
+            return new ServiceControlResponse
+            {
+                Ok = false,
+                ErrorCode = ErrorCodes.InvalidPacket,
+                Message = LocalizationManager.GetString(StringKeys.InvalidRequestFormatError)
+            };
+        }
+
+        if (req == null ||
+            string.IsNullOrWhiteSpace(req.DeviceId) ||
+            string.IsNullOrWhiteSpace(req.DeviceName) ||
+            string.IsNullOrWhiteSpace(req.DevicePublicKey))
+        {
+            return new ServiceControlResponse
+            {
+                Ok = false,
+                ErrorCode = ErrorCodes.InvalidPacket,
+                Message = LocalizationManager.GetString(StringKeys.InvalidRequestFormatError)
+            };
+        }
+
+        try
+        {
+            var keyBytes = Convert.FromBase64String(req.DevicePublicKey);
+            using var ecdsa = ECDsa.Create();
+            ecdsa.ImportSubjectPublicKeyInfo(keyBytes, out _);
+        }
+        catch (Exception ex)
+        {
+            _fileLogger.LogError($"Invalid device public key during registration: {ex.Message}");
+            return new ServiceControlResponse
+            {
+                Ok = false,
+                ErrorCode = ErrorCodes.InvalidSignature,
+                Message = "Invalid device public key."
+            };
+        }
+
+        var transportKeyBase64 = GenerateTransportKeyBase64();
+        var pairedDevice = _trustedDevices.RegisterOrUpdate(
+            req.DeviceId.Trim(),
+            req.DeviceName.Trim(),
+            req.DevicePublicKey.Trim(),
+            transportKeyBase64);
+
+        PipeClient.Send($"{ServicePipeEvents.PairedPrefix}{pairedDevice.DeviceName}");
+        PipeClient.Send(ServicePipeEvents.TrustedDevicesChanged);
+
+        _pairingSession.End();
+        _pairingOwnerProcessId = null;
+
+        var responseData = new RegisterTrustedDeviceResponse
+        {
+            TransportKeyBase64 = transportKeyBase64,
+            TlsFingerprint = TlsCertificateManager.GetCertificateFingerprintSha256()
+        };
+
+
+        return new ServiceControlResponse
+        {
+            Ok = true,
+            Data = JsonSerializer.Serialize(responseData)
+        };
+    }
+
     private ServiceControlResponse ResetSecurity()
     {
         _pairingSession.End();
+        _pairingOwnerProcessId = null;
         _trustedDevices.Clear();
         RotateSecurityAssets();
         TryDeleteLegacySharedKey();
@@ -285,9 +479,65 @@ public class Worker : BackgroundService
         };
     }
 
+    private ServiceControlResponse StopService()
+    {
+        return ExecuteServiceCommand("stop");
+    }
+
+    private ServiceControlResponse RestartService()
+    {
+        return ExecuteServiceCommand("restart");
+    }
+
+    private ServiceControlResponse ExecuteServiceCommand(string action)
+    {
+        try
+        {
+            const string serviceName = "PCRemoteService";
+            var arguments = action.Equals("restart", StringComparison.OrdinalIgnoreCase)
+                ? $"/c sc stop \"{serviceName}\" && ping 127.0.0.1 -n 3 > nul && sc start \"{serviceName}\""
+                : $"/c sc stop \"{serviceName}\"";
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = arguments,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
+
+            _fileLogger.Log($"Service control command scheduled: {action}");
+
+            return new ServiceControlResponse
+            {
+                Ok = true
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to execute service control command {Action}", action);
+            _fileLogger.LogError($"Failed to execute service control command {action}: {ex}");
+
+            return new ServiceControlResponse
+            {
+                Ok = false,
+                Message = ex.Message
+            };
+        }
+    }
+
     private async Task HandleClient(TcpClient client, CancellationToken token)
     {
         var ip = ((IPEndPoint)client.Client.RemoteEndPoint!).Address.ToString();
+
+        if (_rateLimiter.IsBlocked(ip))
+        {
+            _fileLogger.Log($"Blocked IP {ip} dropped.");
+            client.Close();
+            return;
+        }
+
         _fileLogger.Log(LocalizationManager.GetString(StringKeys.RequestReceivedLogFormat, ip));
 
         try
@@ -346,6 +596,7 @@ public class Worker : BackgroundService
 
             var requestContext = ResolveRequestContext(buffer);
             var request = requestContext.Request;
+            var isTrustedDeviceRequest = IsTrustedDeviceId(request.DeviceId);
 
             _fileLogger.Log(LocalizationManager.GetString(StringKeys.JsonReceivedLogFormat, requestContext.Json));
 
@@ -403,7 +654,11 @@ public class Worker : BackgroundService
 
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             var diff = Math.Abs(now - request.Timestamp);
-            if (diff > 30)
+            var maxClockSkewSeconds = isTrustedDeviceRequest
+                ? TrustedRequestMaxClockSkewSeconds
+                : UntrustedRequestMaxClockSkewSeconds;
+
+            if (diff > maxClockSkewSeconds)
             {
                 _fileLogger.Log(LocalizationManager.GetString(StringKeys.ExpiredRequestLog));
 
@@ -457,6 +712,7 @@ public class Worker : BackgroundService
 
                 return;
             }
+
 
             _fileLogger.Log($"Authenticated device: {deviceAuth.Device!.DeviceName} ({deviceAuth.Device.DeviceId})");
 
@@ -551,15 +807,15 @@ public class Worker : BackgroundService
         }
         catch (TimeoutException ex)
         {
-            _rateLimiter.RegisterFailure(ip);
             _logger.LogWarning(ex, "Client timed out: {Ip}", ip);
             _fileLogger.LogError(ex.Message);
+            _rateLimiter.RegisterFailure(ip);
         }
         catch (Exception ex)
         {
-            _rateLimiter.RegisterFailure(ip);
             _logger.LogError(ex, LocalizationManager.GetString(StringKeys.ClientHandlingErrorLog));
             _fileLogger.LogError(ex.ToString());
+            _rateLimiter.RegisterFailure(ip);
         }
         finally
         {
@@ -623,7 +879,14 @@ public class Worker : BackgroundService
         return true;
     }
 
+    private bool IsTrustedDeviceId(string? deviceId)
+    {
+        return !string.IsNullOrWhiteSpace(deviceId) &&
+               _trustedDevices.TryGet(deviceId, out _);
+    }
+
     private DeviceAuthenticationResult AuthenticateDevice(RemoteRequest request)
+
     {
         if (!DeviceRequestVerifier.HasDeviceIdentity(request))
         {
@@ -678,6 +941,7 @@ public class Worker : BackgroundService
             transportKeyBase64);
 
         _pairingSession.End();
+        _pairingOwnerProcessId = null;
 
         return DeviceAuthenticationResult.Paired(pairedDevice, transportKeyBase64);
     }

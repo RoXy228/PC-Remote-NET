@@ -10,65 +10,148 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using PCRemote.Core.Logging;
+using PCRemote.Core.Models;
+using PCRemote.Core.Localization;
+using PCRemote.WPF.IPC;
+using System.Windows.Threading;
 
 namespace PCRemote.WPF
 {
     public partial class QrWindow : Window
     {
         private readonly FileLogger _logger = new();
+        private PairingSessionInfo? _pairingSession;
+        private readonly DispatcherTimer _countdownTimer = new();
         private bool _isClosing;
+        private bool _pairingClosed;
 
         public QrWindow(string ip, int port)
         {
+            var networkInfo = NetworkUtils.GetNetworkInfo();
+            InitializeQrWindow(ip, networkInfo.IP, networkInfo.MAC, port, null);
+        }
+
+        public QrWindow(string externalIp, string localIp, IReadOnlyList<string> localIps, string mac, int port, PairingSessionInfo pairingSession)
+        {
+            InitializeQrWindow(externalIp, localIp, localIps, mac, port, pairingSession);
+        }
+
+        private void InitializeQrWindow(string externalIp, string localIp, string mac, int port, PairingSessionInfo? pairingSession)
+        {
+            InitializeQrWindow(
+                externalIp,
+                localIp,
+                string.IsNullOrWhiteSpace(localIp) ? Array.Empty<string>() : new[] { localIp },
+                mac,
+                port,
+                pairingSession);
+        }
+
+        private void InitializeQrWindow(
+            string externalIp,
+            string localIp,
+            IReadOnlyList<string> localIps,
+            string mac,
+            int port,
+            PairingSessionInfo? pairingSession)
+        {
             InitializeComponent();
-            GenerateQr(ip, port);
+            _pairingSession = pairingSession;
+            LocalizationManager.LanguageChanged += OnLanguageChanged;
+            ApplyLocalization();
+            GenerateQr(externalIp, localIp, localIps, mac, port, pairingSession);
+            InitializeCountdown();
             Loaded += QrWindow_Loaded;
         }
 
-        private void GenerateQr(string ip, int port)
+        private void ApplyLocalization()
+        {
+            Title = LocalizationManager.GetString(StringKeys.ScanQrTitle);
+            QrTitleText.Text = LocalizationManager.GetString(StringKeys.ScanQrTitle);
+            QrHintText.Text = LocalizationManager.GetString(StringKeys.PairingWindowNotice);
+            CancelButtonControl.Content = LocalizationManager.GetString(StringKeys.CancelButton);
+        }
+
+        private void InitializeCountdown()
+        {
+            if (_pairingSession == null)
+            {
+                PairingStatusText.Text = string.Empty;
+                return;
+            }
+
+            _countdownTimer.Interval = TimeSpan.FromSeconds(1);
+            _countdownTimer.Tick += (_, _) => UpdateCountdown();
+            UpdateCountdown();
+            _countdownTimer.Start();
+        }
+
+        private void UpdateCountdown()
+        {
+            if (_pairingSession == null)
+                return;
+
+            var remaining = _pairingSession.ExpiresAtUtc - DateTime.UtcNow;
+            if (remaining <= TimeSpan.Zero)
+            {
+                PairingStatusText.Text = LocalizationManager.GetString(StringKeys.PairingNotActiveError);
+                _countdownTimer.Stop();
+                return;
+            }
+
+            PairingStatusText.Text = LocalizationManager.GetString(
+                StringKeys.PairingTimeRemainingFormat,
+                remaining.ToString(@"m\:ss"));
+        }
+
+        private void GenerateQr(
+            string externalIp,
+            string localIp,
+            IReadOnlyList<string> localIps,
+            string mac,
+            int port,
+            PairingSessionInfo? pairingSession)
         {
             try
             {
-            string key = KeyManager.GetKeyBase64();
+                var key = pairingSession?.PairingKeyBase64 ?? KeyManager.GetKeyBase64();
 
-            var net = NetworkUtils.GetNetworkInfo();
+                var payload = new
+                {
+                    external_ip = externalIp,
+                    local_ip = localIp,
+                    local_ips = localIps,
+                    port = port,
+                    pairing_key = key,
+                    key = key,
+                    tls_fingerprint = pairingSession?.TlsFingerprint ?? string.Empty,
+                    mac = mac
+                };
 
-            var payload = new
-            {
-                external_ip = ip,
-                local_ip = net.IP,
-                port = port,
-                key = key,
-                mac = net.MAC
-            };
+                string json = JsonSerializer.Serialize(payload);
 
-            string json = JsonSerializer.Serialize(payload);
+                using var generator = new QRCodeGenerator();
+                var data = generator.CreateQrCode(json, QRCodeGenerator.ECCLevel.H);
+                var qr = new PngByteQRCode(data);
 
-            using var generator = new QRCodeGenerator();
-            var data = generator.CreateQrCode(json, QRCodeGenerator.ECCLevel.H);
-            var qr = new PngByteQRCode(data);
+                byte[] darkColor = { 46, 123, 214, 255 };
+                byte[] lightColor = { 0, 0, 0, 0 };
 
-            // QR цвет
-            byte[] darkColor = { 46, 123, 214, 255 };   // #2E7BD6
+                byte[] bytes = qr.GetGraphic(
+                     28,
+                     darkColor,
+                     lightColor,
+                     true
+                );
+                using var ms = new MemoryStream(bytes);
 
-         
-            byte[] lightColor = { 0, 0, 0, 0 }; // прозрачный фон
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.StreamSource = ms;
+                image.EndInit();
 
-            byte[] bytes = qr.GetGraphic(
-                 28,
-                 darkColor,
-                 lightColor,
-                 true
-            );
-            using var ms = new MemoryStream(bytes);
-
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.StreamSource = ms;
-            image.EndInit();
-
-            QrImage.Source = image;
+                QrImage.Source = image;
             }
             catch (Exception ex)
             {
@@ -116,10 +199,34 @@ namespace PCRemote.WPF
 
         protected override void OnClosed(EventArgs e)
         {
+            _countdownTimer.Stop();
+            LocalizationManager.LanguageChanged -= OnLanguageChanged;
+
+            if (_pairingSession != null && !_pairingClosed)
+            {
+                _pairingClosed = true;
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await ServiceControlClient.EndPairingAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError($"End pairing failed on QR window close: {ex}");
+                    }
+                });
+            }
+
             if (Owner != null)
                 Owner.Effect = null;
 
             base.OnClosed(e);
+        }
+
+        private void OnLanguageChanged(object? sender, EventArgs e)
+        {
+            Dispatcher.Invoke(ApplyLocalization);
         }
     }
 }

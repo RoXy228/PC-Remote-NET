@@ -5,9 +5,9 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
-using MediaBrush = System.Windows.Media.Brush;
 
 namespace PCRemote.SetupHost;
 
@@ -24,11 +24,14 @@ public partial class MainWindow : Window
     }
 
     private readonly DispatcherTimer _progressTimer;
+    private static readonly TimeSpan MinimumInstallingStageDuration = TimeSpan.FromSeconds(2.2);
     private SetupPage _currentPage = SetupPage.Welcome;
     private bool _installSucceeded;
-    private int _progressValue;
+    private double _progressValue;
+    private double _progressTarget;
     private string? _installError;
     private string? _installLogPath;
+    private DateTime _installStageShownUtc;
 
     public MainWindow()
     {
@@ -43,13 +46,48 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        ApplyLocalization();
+
         InstallDirTextBox.Text = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
             "PC Remote");
         GroupNameTextBox.Text = "PC Remote";
         LaunchAfterInstallCheckBox.IsChecked = true;
+        InstallStatusText.Text = SetupLocalization.Get("PreparingInstall");
+        InstallPhaseText.Text = SetupLocalization.Get("PreparingInstall");
+        SetProgress(0);
 
         SwitchPage(SetupPage.Welcome);
+    }
+
+    private void ApplyLocalization()
+    {
+        Title = SetupLocalization.Get("WindowTitle");
+        ShellTitleText.Text = SetupLocalization.Get("ShellTitle");
+        ProductTitleText.Text = SetupLocalization.Get("ProductTitle");
+        ProductIntroText.Text = SetupLocalization.Get("ProductIntro");
+        KeyPointsTitleText.Text = SetupLocalization.Get("KeyPointsTitle");
+        KeyPoint1Text.Text = SetupLocalization.Get("KeyPoint1");
+        KeyPoint2Text.Text = SetupLocalization.Get("KeyPoint2");
+        KeyPoint3Text.Text = SetupLocalization.Get("KeyPoint3");
+        SidebarFootnoteText.Text = SetupLocalization.Get("SidebarFootnote");
+        WelcomeCardTitleText.Text = SetupLocalization.Get("WelcomeCardTitle");
+        WelcomeBody1Text.Text = SetupLocalization.Get("WelcomeBody1");
+        WelcomeBody2Text.Text = SetupLocalization.Get("WelcomeBody2");
+        WelcomeHintText.Text = SetupLocalization.Get("WelcomeHint");
+        VpnCheckBox.Content = SetupLocalization.Get("WelcomeCheckbox");
+        DirectoryQuestionText.Text = SetupLocalization.Get("DirectoryQuestion");
+        DirectoryDescriptionText.Text = SetupLocalization.Get("DirectoryDescription");
+        GroupQuestionText.Text = SetupLocalization.Get("GroupQuestion");
+        GroupDescriptionText.Text = SetupLocalization.Get("GroupDescription");
+        ReadyQuestionText.Text = SetupLocalization.Get("ReadyQuestion");
+        ReadyDescriptionText.Text = SetupLocalization.Get("ReadyDescription");
+        InstallingQuestionText.Text = SetupLocalization.Get("InstallingQuestion");
+        LaunchAfterInstallCheckBox.Content = SetupLocalization.Get("LaunchAfterInstall");
+        BrowseInstallDirButton.Content = SetupLocalization.Get("Browse");
+        BrowseGroupButton.Content = SetupLocalization.Get("Browse");
+        BackButton.Content = SetupLocalization.Get("Back");
+        CancelButton.Content = SetupLocalization.Get("Cancel");
     }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -130,8 +168,7 @@ public partial class MainWindow : Window
     {
         using var dialog = new Forms.FolderBrowserDialog
         {
-            Description = "Выберите папку установки PC Remote",
-            UseDescriptionForTitle = true,
+            Description = SetupLocalization.Get("SelectInstallFolder"),
             SelectedPath = Directory.Exists(InstallDirTextBox.Text)
                 ? InstallDirTextBox.Text
                 : Path.GetDirectoryName(InstallDirTextBox.Text) ?? string.Empty
@@ -150,8 +187,7 @@ public partial class MainWindow : Window
 
         using var dialog = new Forms.FolderBrowserDialog
         {
-            Description = "Выберите папку меню «Пуск» для ярлыков PC Remote",
-            UseDescriptionForTitle = true,
+            Description = SetupLocalization.Get("SelectGroupFolder"),
             SelectedPath = Directory.Exists(programsPath) ? programsPath : string.Empty
         };
 
@@ -159,7 +195,7 @@ public partial class MainWindow : Window
         {
             if (dialog.SelectedPath.StartsWith(programsPath, StringComparison.OrdinalIgnoreCase))
             {
-                var relative = Path.GetRelativePath(programsPath, dialog.SelectedPath).Trim();
+                var relative = MakeRelativePath(programsPath, dialog.SelectedPath).Trim();
                 GroupNameTextBox.Text = string.IsNullOrWhiteSpace(relative) || relative == "."
                     ? "PC Remote"
                     : relative;
@@ -184,7 +220,6 @@ public partial class MainWindow : Window
         InstallingPage.Visibility = page == SetupPage.Installing ? Visibility.Visible : Visibility.Collapsed;
         FinishPage.Visibility = page == SetupPage.Finish ? Visibility.Visible : Visibility.Collapsed;
 
-        UpdateStepIndicators();
         UpdateHeader();
         UpdateButtons();
     }
@@ -194,46 +229,45 @@ public partial class MainWindow : Window
         switch (_currentPage)
         {
             case SetupPage.Welcome:
-                PageTitleText.Text = "Проверка перед установкой";
-                PageSubtitleText.Text = "Убедимся, что первый запуск пройдёт без лишних сетевых конфликтов.";
-                FooterHintText.Text = "Перед продолжением лучше временно отключить VPN и Proxy.";
-                FooterHintText.Foreground = FindBrush("TextSecondary");
+                PageTitleText.Text = SetupLocalization.Get("PageWelcomeTitle");
+                PageSubtitleText.Text = SetupLocalization.Get("PageWelcomeSubtitle");
+                SetFooterHint(SetupLocalization.Get("FooterHintWelcome"), "TextSecondary");
                 break;
             case SetupPage.Directory:
-                PageTitleText.Text = "Папка установки";
-                PageSubtitleText.Text = "Выберите место, куда будет установлен PC Remote.";
+                PageTitleText.Text = SetupLocalization.Get("PageDirectoryTitle");
+                PageSubtitleText.Text = SetupLocalization.Get("PageDirectorySubtitle");
                 ResetFooterHint();
                 break;
             case SetupPage.Group:
-                PageTitleText.Text = "Ярлыки в меню «Пуск»";
-                PageSubtitleText.Text = "Настройте папку для ярлыков, сохраняя прежнее поведение установки.";
+                PageTitleText.Text = SetupLocalization.Get("PageGroupTitle");
+                PageSubtitleText.Text = SetupLocalization.Get("PageGroupSubtitle");
                 ResetFooterHint();
                 break;
             case SetupPage.Ready:
-                PageTitleText.Text = "Всё готово";
-                PageSubtitleText.Text = "Проверьте параметры и запустите установку.";
+                PageTitleText.Text = SetupLocalization.Get("PageReadyTitle");
+                PageSubtitleText.Text = SetupLocalization.Get("PageReadySubtitle");
                 SummaryText.Text =
-                    $"Папка установки:{Environment.NewLine}{InstallDirTextBox.Text}{Environment.NewLine}{Environment.NewLine}" +
-                    $"Папка в меню «Пуск»:{Environment.NewLine}{GroupNameTextBox.Text}";
+                    $"{SetupLocalization.Get("SummaryInstallDir")}:{Environment.NewLine}{InstallDirTextBox.Text}{Environment.NewLine}{Environment.NewLine}" +
+                    $"{SetupLocalization.Get("SummaryGroup")}:{Environment.NewLine}{GroupNameTextBox.Text}";
                 ResetFooterHint();
                 break;
             case SetupPage.Installing:
-                PageTitleText.Text = "Установка";
-                PageSubtitleText.Text = "Подождите, пока PC Remote устанавливается на ваш компьютер.";
-                FooterHintText.Text = "Во время установки окно лучше не закрывать.";
-                FooterHintText.Foreground = FindBrush("TextSecondary");
+                PageTitleText.Text = SetupLocalization.Get("PageInstallingTitle");
+                PageSubtitleText.Text = SetupLocalization.Get("PageInstallingSubtitle");
+                SetFooterHint(SetupLocalization.Get("FooterHintInstalling"), "TextSecondary");
                 break;
             case SetupPage.Finish:
-                PageTitleText.Text = _installSucceeded ? "Готово" : "Установка прервана";
+                PageTitleText.Text = _installSucceeded
+                    ? SetupLocalization.Get("PageFinishSuccessTitle")
+                    : SetupLocalization.Get("PageFinishFailTitle");
                 PageSubtitleText.Text = _installSucceeded
-                    ? "PC Remote готов к первому запуску."
-                    : "Внутренний setup не смог завершить установку.";
-                FooterHintText.Text = _installSucceeded
-                    ? "Можно сразу запустить приложение."
-                    : "Проверьте сообщение об ошибке и попробуйте снова.";
-                FooterHintText.Foreground = _installSucceeded
-                    ? FindBrush("TextSecondary")
-                    : FindBrush("DangerBrush");
+                    ? SetupLocalization.Get("PageFinishSuccessSubtitle")
+                    : SetupLocalization.Get("PageFinishFailSubtitle");
+                SetFooterHint(
+                    _installSucceeded
+                        ? SetupLocalization.Get("FooterHintFinishSuccess")
+                        : SetupLocalization.Get("FooterHintFinishFail"),
+                    _installSucceeded ? "TextSecondary" : "DangerBrush");
                 break;
         }
     }
@@ -249,12 +283,11 @@ public partial class MainWindow : Window
 
         NextButton.Visibility = Visibility.Visible;
         NextButton.IsEnabled = _currentPage != SetupPage.Installing;
-
         NextButton.Content = _currentPage switch
         {
-            SetupPage.Ready => "Установить",
-            SetupPage.Finish => "Готово",
-            _ => "Далее"
+            SetupPage.Ready => SetupLocalization.Get("Install"),
+            SetupPage.Finish => SetupLocalization.Get("Finish"),
+            _ => SetupLocalization.Get("Next")
         };
 
         if (_currentPage == SetupPage.Welcome)
@@ -263,56 +296,32 @@ public partial class MainWindow : Window
         }
     }
 
-    private void UpdateStepIndicators()
-    {
-        StepWelcome.Background = PageBrush(SetupPage.Welcome);
-        StepDirectory.Background = PageBrush(SetupPage.Directory);
-        StepGroup.Background = PageBrush(SetupPage.Group);
-        StepReady.Background = PageBrush(SetupPage.Ready);
-        StepInstalling.Background = PageBrush(SetupPage.Installing);
-        StepFinish.Background = PageBrush(SetupPage.Finish);
-    }
-
-    private MediaBrush PageBrush(SetupPage page)
-    {
-        if (_currentPage == page)
-        {
-            return FindBrush("Accent");
-        }
-
-        if ((int)_currentPage > (int)page)
-        {
-            return FindBrush("BgSurfaceSoft");
-        }
-
-        return FindBrush("BgSurface");
-    }
-
-    private static string QuoteArg(string value)
-    {
-        return "\"" + value.Replace("\"", "\"\"") + "\"";
-    }
-
     private async Task StartInstallationAsync()
     {
         _installSucceeded = false;
         _installError = null;
         _installLogPath = null;
         InstallErrorText.Visibility = Visibility.Collapsed;
-        InstallProgressBar.Value = 8;
-        _progressValue = 8;
-        InstallStatusText.Text = "Подготавливаем установку...";
-        _progressTimer.Start();
+        _progressValue = 0;
+        _progressTarget = 12;
+        InstallStatusText.Text = SetupLocalization.Get("PreparingInstall");
+        InstallPhaseText.Text = SetupLocalization.Get("PreparingInstall");
+        SetProgress(8);
 
         SwitchPage(SetupPage.Installing);
+        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
+
+        _installStageShownUtc = DateTime.UtcNow;
+        _progressTimer.Start();
 
         try
         {
             await RunInnerInstallerAsync();
-
+            await EnsureMinimumInstallingStageAsync();
+            await FinishProgressAsync();
             _progressTimer.Stop();
-            InstallProgressBar.Value = 100;
-            InstallStatusText.Text = "Установка завершена.";
+            InstallStatusText.Text = SetupLocalization.Get("InstallCompleted");
+            InstallPhaseText.Text = SetupLocalization.Get("InstallCompleted");
             _installSucceeded = true;
             PrepareFinishState();
         }
@@ -335,7 +344,7 @@ public partial class MainWindow : Window
 
         if (resourceName is null)
         {
-            throw new InvalidOperationException("Во внутренний setup не был встроен установочный движок.");
+            throw new InvalidOperationException(SetupLocalization.Get("InnerSetupMissing"));
         }
 
         var tempDir = Path.Combine(Path.GetTempPath(), "PCRemoteSetup", Guid.NewGuid().ToString("N"));
@@ -344,9 +353,9 @@ public partial class MainWindow : Window
         var innerSetupPath = Path.Combine(tempDir, "PCRemoteInnerSetup.exe");
         _installLogPath = Path.Combine(tempDir, "install.log");
 
-        await using (var resourceStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName)
-                           ?? throw new InvalidOperationException("Не удалось открыть встроенный установщик."))
-        await using (var fileStream = File.Create(innerSetupPath))
+        using (var resourceStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName)
+                                     ?? throw new InvalidOperationException(SetupLocalization.Get("InnerSetupStreamMissing")))
+        using (var fileStream = File.Create(innerSetupPath))
         {
             await resourceStream.CopyToAsync(fileStream);
         }
@@ -354,7 +363,7 @@ public partial class MainWindow : Window
         var args =
             $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR={QuoteArg(InstallDirTextBox.Text)} /GROUP={QuoteArg(GroupNameTextBox.Text)} /LOG={QuoteArg(_installLogPath)}";
 
-        var process = Process.Start(new ProcessStartInfo
+        using var process = Process.Start(new ProcessStartInfo
         {
             FileName = innerSetupPath,
             Arguments = args,
@@ -365,8 +374,10 @@ public partial class MainWindow : Window
 
         if (process is null)
         {
-            throw new InvalidOperationException("Не удалось запустить внутренний установщик.");
+            throw new InvalidOperationException(SetupLocalization.Get("InnerSetupStartFailed"));
         }
+
+        EnsureProgressTarget(24);
 
         while (!process.HasExited)
         {
@@ -374,11 +385,11 @@ public partial class MainWindow : Window
             Dispatcher.Invoke(UpdateInstallStatusFromLog);
         }
 
-        await process.WaitForExitAsync();
+        await WaitForProcessExitAsync(process);
 
         if (process.ExitCode != 0)
         {
-            throw new InvalidOperationException($"Внутренний установщик завершился с кодом {process.ExitCode}.");
+            throw new InvalidOperationException(SetupLocalization.Format("InnerSetupExitCode", process.ExitCode));
         }
     }
 
@@ -400,28 +411,36 @@ public partial class MainWindow : Window
                 return;
             }
 
-            if (line.Contains("Saving uninstall information", StringComparison.OrdinalIgnoreCase))
+            if (line.IndexOf("Saving uninstall information", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                InstallStatusText.Text = "Сохраняем данные удаления...";
+                InstallStatusText.Text = SetupLocalization.Get("SavingUninstallInfo");
+                InstallPhaseText.Text = SetupLocalization.Get("SavingUninstallInfo");
+                EnsureProgressTarget(94);
             }
-            else if (line.Contains("Registering", StringComparison.OrdinalIgnoreCase))
+            else if (line.IndexOf("Registering", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                InstallStatusText.Text = "Настраиваем системные параметры...";
+                InstallStatusText.Text = SetupLocalization.Get("RegisteringSystemSettings");
+                InstallPhaseText.Text = SetupLocalization.Get("RegisteringSystemSettings");
+                EnsureProgressTarget(84);
             }
-            else if (line.Contains("Starting the installation process", StringComparison.OrdinalIgnoreCase))
+            else if (line.IndexOf("Starting the installation process", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                InstallStatusText.Text = "Запускаем внутренний setup...";
+                InstallStatusText.Text = SetupLocalization.Get("StartingInnerSetup");
+                InstallPhaseText.Text = SetupLocalization.Get("StartingInnerSetup");
+                EnsureProgressTarget(32);
             }
-            else if (line.Contains("Create", StringComparison.OrdinalIgnoreCase) ||
-                     line.Contains("Extract", StringComparison.OrdinalIgnoreCase) ||
-                     line.Contains("Installing", StringComparison.OrdinalIgnoreCase))
+            else if (line.IndexOf("Create", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     line.IndexOf("Extract", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     line.IndexOf("Installing", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                InstallStatusText.Text = "Копируем файлы приложения...";
+                InstallStatusText.Text = SetupLocalization.Get("CopyingFiles");
+                InstallPhaseText.Text = SetupLocalization.Get("CopyingFiles");
+                EnsureProgressTarget(68);
             }
         }
         catch
         {
-            // Log file can be transiently locked; ignore and continue.
+            // Install log can be temporarily locked by the inner setup.
         }
     }
 
@@ -431,63 +450,80 @@ public partial class MainWindow : Window
         {
             FinishBadge.Background = FindBrush("SuccessBrush");
             FinishBadgeText.Text = "✓";
-            FinishTitleText.Text = "Установка завершена";
-            FinishBodyText.Text = "PC Remote был успешно установлен на ваш компьютер.";
+            FinishTitleText.Text = SetupLocalization.Get("FinishSuccessTitle");
+            FinishBodyText.Text = SetupLocalization.Get("FinishSuccessBody");
             LaunchAfterInstallCheckBox.Visibility = Visibility.Visible;
         }
         else
         {
             FinishBadge.Background = FindBrush("DangerBrush");
             FinishBadgeText.Text = "!";
-            FinishTitleText.Text = "Установка не завершена";
+            FinishTitleText.Text = SetupLocalization.Get("FinishFailTitle");
             FinishBodyText.Text = string.IsNullOrWhiteSpace(_installError)
-                ? "Не удалось завершить установку."
-                : "Не удалось завершить установку." + Environment.NewLine + Environment.NewLine + _installError;
+                ? SetupLocalization.Get("FinishFailBody")
+                : $"{SetupLocalization.Get("FinishFailBody")}{Environment.NewLine}{Environment.NewLine}{_installError}";
             LaunchAfterInstallCheckBox.Visibility = Visibility.Collapsed;
             InstallErrorText.Visibility = Visibility.Visible;
-            InstallErrorText.Text = _installError ?? "Неизвестная ошибка установки.";
+            InstallErrorText.Text = _installError ?? SetupLocalization.Get("UnknownInstallError");
         }
     }
 
     private void ProgressTimer_Tick(object? sender, EventArgs e)
     {
-        if (_progressValue >= 92)
+        AdvanceFallbackInstallingProgress();
+
+        if (_progressValue >= _progressTarget)
         {
             return;
         }
 
-        _progressValue += _progressValue < 40 ? 3 : 1;
-        InstallProgressBar.Value = _progressValue;
+        _progressValue += _progressValue < 40 ? 3 : 1.5;
+        if (_progressValue > _progressTarget)
+        {
+            _progressValue = _progressTarget;
+        }
+
+        UpdateProgressVisual();
+    }
+
+    private void AdvanceFallbackInstallingProgress()
+    {
+        if (_currentPage != SetupPage.Installing || _installStageShownUtc == default)
+        {
+            return;
+        }
+
+        var elapsed = DateTime.UtcNow - _installStageShownUtc;
+
+        if (elapsed >= TimeSpan.FromMilliseconds(700))
+        {
+            EnsureProgressTarget(36);
+        }
+
+        if (elapsed >= TimeSpan.FromMilliseconds(1400))
+        {
+            EnsureProgressTarget(54);
+        }
+
+        if (elapsed >= TimeSpan.FromMilliseconds(2000))
+        {
+            EnsureProgressTarget(72);
+        }
     }
 
     private bool ValidateCurrentPage()
     {
         switch (_currentPage)
         {
-            case SetupPage.Welcome:
-                if (VpnCheckBox.IsChecked != true)
-                {
-                    SetFooterHint("Нужно подтвердить, что вы понимаете ограничения VPN и Proxy.", "DangerBrush");
-                    return false;
-                }
-
-                break;
-            case SetupPage.Directory:
-                if (string.IsNullOrWhiteSpace(InstallDirTextBox.Text) || !Path.IsPathRooted(InstallDirTextBox.Text))
-                {
-                    SetFooterHint("Укажите корректную абсолютную папку установки.", "DangerBrush");
-                    return false;
-                }
-
-                break;
-            case SetupPage.Group:
-                if (string.IsNullOrWhiteSpace(GroupNameTextBox.Text))
-                {
-                    SetFooterHint("Укажите имя папки для ярлыков меню «Пуск».", "DangerBrush");
-                    return false;
-                }
-
-                break;
+            case SetupPage.Welcome when VpnCheckBox.IsChecked != true:
+                SetFooterHint(SetupLocalization.Get("ValidationWelcome"), "DangerBrush");
+                return false;
+            case SetupPage.Directory when string.IsNullOrWhiteSpace(InstallDirTextBox.Text) || !Path.IsPathRooted(InstallDirTextBox.Text):
+                SetFooterHint(SetupLocalization.Get("ValidationDirectory"), "DangerBrush");
+                return false;
+            case SetupPage.Group when string.IsNullOrWhiteSpace(GroupNameTextBox.Text):
+                SetFooterHint(SetupLocalization.Get("ValidationGroup"), "DangerBrush");
+                return false;
         }
 
         ResetFooterHint();
@@ -502,13 +538,115 @@ public partial class MainWindow : Window
 
     private void ResetFooterHint()
     {
-        FooterHintText.Text = "Содержимое установки сохранено, меняется только внешний вид shell-окна.";
-        FooterHintText.Foreground = FindBrush("TextSecondary");
+        SetFooterHint(SetupLocalization.Get("FooterHintDefault"), "TextSecondary");
     }
 
-    private MediaBrush FindBrush(string key)
+    private void InstallProgressTrack_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        return (MediaBrush)FindResource(key);
+        UpdateProgressVisual();
+    }
+
+    private void SetProgress(double value)
+    {
+        _progressValue = Math.Max(0, Math.Min(100, value));
+        if (_progressTarget < _progressValue)
+        {
+            _progressTarget = _progressValue;
+        }
+
+        UpdateProgressVisual();
+    }
+
+    private void EnsureProgressTarget(double value)
+    {
+        _progressTarget = Math.Max(_progressTarget, Math.Min(100, value));
+    }
+
+    private void UpdateProgressVisual()
+    {
+        var percent = Math.Max(0, Math.Min(100, _progressValue));
+        InstallPercentText.Text = $"{Math.Round(percent)}%";
+
+        if (InstallProgressTrack.ActualWidth <= 0)
+        {
+            return;
+        }
+
+        InstallProgressFill.Width = InstallProgressTrack.ActualWidth * (percent / 100d);
+    }
+
+    private async Task EnsureMinimumInstallingStageAsync()
+    {
+        var remaining = MinimumInstallingStageDuration - (DateTime.UtcNow - _installStageShownUtc);
+        if (remaining <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        await Task.Delay(remaining);
+    }
+
+    private async Task FinishProgressAsync()
+    {
+        EnsureProgressTarget(100);
+
+        while (_progressValue < 100)
+        {
+            await Task.Delay(35);
+            if (_progressValue < _progressTarget)
+            {
+                _progressValue = Math.Min(100, _progressValue + 4);
+                UpdateProgressVisual();
+            }
+        }
+    }
+
+    private static Task WaitForProcessExitAsync(Process process)
+    {
+        if (process.HasExited)
+        {
+            return Task.CompletedTask;
+        }
+
+        var tcs = new TaskCompletionSource<object?>();
+        process.EnableRaisingEvents = true;
+        process.Exited += (_, _) => tcs.TrySetResult(null);
+        if (process.HasExited)
+        {
+            tcs.TrySetResult(null);
+        }
+
+        return tcs.Task;
+    }
+
+    private static string MakeRelativePath(string basePath, string targetPath)
+    {
+        var normalizedBase = EnsureTrailingSeparator(Path.GetFullPath(basePath));
+        var normalizedTarget = Path.GetFullPath(targetPath);
+
+        var baseUri = new Uri(normalizedBase, UriKind.Absolute);
+        var targetUri = new Uri(normalizedTarget, UriKind.Absolute);
+        var relativeUri = baseUri.MakeRelativeUri(targetUri);
+        var relativePath = Uri.UnescapeDataString(relativeUri.ToString())
+            .Replace('/', Path.DirectorySeparatorChar);
+
+        return string.IsNullOrWhiteSpace(relativePath) ? "." : relativePath;
+    }
+
+    private static string EnsureTrailingSeparator(string path)
+    {
+        if (path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) ||
+            path.EndsWith(Path.AltDirectorySeparatorChar.ToString(), StringComparison.Ordinal))
+        {
+            return path;
+        }
+
+        return path + Path.DirectorySeparatorChar;
+    }
+
+    private SolidColorBrush FindBrush(string key)
+    {
+        return (SolidColorBrush)FindResource(key);
     }
 
     private void FinishAndClose()
@@ -528,11 +666,16 @@ public partial class MainWindow : Window
                 }
                 catch
                 {
-                    // Ignore launch failures; installation itself succeeded.
+                    // Installation succeeded even if the app could not be launched immediately.
                 }
             }
         }
 
         Close();
+    }
+
+    private static string QuoteArg(string value)
+    {
+        return "\"" + value.Replace("\"", "\"\"") + "\"";
     }
 }

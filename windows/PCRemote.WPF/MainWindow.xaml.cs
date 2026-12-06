@@ -1,7 +1,8 @@
-﻿using Microsoft.VisualBasic.Devices;
+using Microsoft.VisualBasic.Devices;
 using Microsoft.Win32;
 using PCRemote.Core.Networking;
 using System.Diagnostics;
+using System.IO;
 using System.Net.Http;
 using System.ServiceProcess;
 using System.Text;
@@ -21,8 +22,12 @@ using Brushes = System.Windows.Media.Brushes;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
-using MessageBox = System.Windows.MessageBox;
 using PCRemote.Core.Logging;
+using PCRemote.Core.Localization;
+using PCRemote.WPF.Services;
+using PCRemote.WPF.IPC;
+using PCRemote.Core.Security;
+using PCRemote.Core.Models;
 
 
 namespace PCRemote.WPF
@@ -37,6 +42,11 @@ namespace PCRemote.WPF
         private TrayMenuWindow? _trayMenu;
         private bool _networkReady = false;
         private bool _isRefreshingNetwork;
+        private bool _isServiceActionInProgress;
+        private IReadOnlyList<TrustedDeviceInfo> _trustedDevices = [];
+        private NetworkInfo? _currentNetworkInfo;
+        private IpFullInfo? _currentExternalInfo;
+        private const int PairingWindowDurationSeconds = 300;
         private static readonly HttpClient _http = new()
         {
             Timeout = TimeSpan.FromSeconds(3)
@@ -46,11 +56,13 @@ namespace PCRemote.WPF
         {
             InitializeComponent();
             InitializeTray();
+            ApplyLocalization();
+            LocalizationManager.LanguageChanged += OnLanguageChanged;
         }
         private void InitializeTray()
         {
             _trayIcon = new Forms.NotifyIcon();
-            _trayIcon.Text = "PC Remote";
+            _trayIcon.Text = LocalizationManager.GetString(StringKeys.ProductName);
 
             var stream = System.Windows.Application.GetResourceStream(
                 new Uri("pack://application:,,,/icon.ico"));
@@ -71,6 +83,7 @@ namespace PCRemote.WPF
         {
             CheckServiceStatus();
             _ = RefreshAllNetworkWithRetryAsync();
+            _ = RefreshTrustedDevicesAsync();
 
             _statusTimer.Interval = TimeSpan.FromSeconds(3);
             _statusTimer.Tick += async (s, e) =>
@@ -95,25 +108,16 @@ namespace PCRemote.WPF
 
         private void CheckServiceStatus()
         {
-            try
+            if (!_isServiceActionInProgress)
             {
-                using var sc = new ServiceController("PCRemoteService");
-                sc.Refresh();
-
-                if (sc.Status == ServiceControllerStatus.Running)
-                    CurrentServiceState = ServiceState.Running;
-                else
-                    CurrentServiceState = ServiceState.Stopped;
-            }
-            catch
-            {
-                CurrentServiceState = ServiceState.Unknown;
+                var snapshot = ServiceLifecycleManager.GetSnapshot();
+                CurrentServiceState = snapshot.State;
             }
 
             UpdateLocalStatusUI();
             ServiceStatusChanged?.Invoke();
 
-            if (CurrentServiceState == ServiceState.Restarting)
+            if (_isServiceActionInProgress)
                 _statusTimer.Interval = TimeSpan.FromMilliseconds(500);
             else
                 _statusTimer.Interval = TimeSpan.FromSeconds(2);
@@ -184,8 +188,7 @@ namespace PCRemote.WPF
 
             try
             {
-                IpValue.Text = "ожидание сети...";
-                CountryCode.Text = "";
+                RenderNetworkPlaceholder(waiting: true);
 
                 for (int i = 0; i < 30; i++)
                 {
@@ -198,31 +201,57 @@ namespace PCRemote.WPF
 
                     if (hasLocal && hasExternal)
                     {
-                        _networkReady = true;
-
-                        var ip = externalIp!;
-                        var country = data?.countryCode ?? "--";
-
-                        IpValue.Text = ip;
-                        CountryCode.Text = country;
-                        IpValue.Foreground = GetIpColor(ip, net.IP ?? "");
-
-                        IpTextlocal.Text = $"Локальный IP: {net.IP}";
-                        MAC.Text = $"MAC адрес: {net.MAC}";
-                        InterfaceTypeText.Text = $"Интерфейс: {net.Type}";
+                        RenderNetworkData(net, data!);
                         return;
                     }
 
                     await Task.Delay(1000);
                 }
 
-                IpValue.Text = "нет сети";
-                IpValue.Foreground = Brushes.Red;
+                RenderNetworkPlaceholder(waiting: false);
             }
             finally
             {
                 _isRefreshingNetwork = false;
             }
+        }
+
+        private void RenderNetworkData(NetworkInfo net, IpFullInfo externalInfo)
+        {
+            _currentNetworkInfo = net;
+            _currentExternalInfo = externalInfo;
+            _networkReady = true;
+
+            var externalIp = externalInfo.query ?? string.Empty;
+            var country = externalInfo.countryCode ?? "--";
+
+            IpValue.Text = externalIp;
+            CountryCode.Text = country;
+            IpValue.Foreground = GetIpColor(externalIp, net.IP ?? "");
+
+            IpTextlocal.Text = LocalizationManager.GetString(StringKeys.LocalIpLabelFormat, net.IP ?? "0.0.0.0");
+            MAC.Text = LocalizationManager.GetString(StringKeys.MacAddressLabelFormat, net.MAC);
+            PortText.Text = LocalizationManager.GetString(StringKeys.PortLabelFormat, 5055);
+            InterfaceTypeText.Text = LocalizationManager.GetString(StringKeys.InterfaceLabelFormat, net.Type);
+        }
+
+        private void RenderNetworkPlaceholder(bool waiting)
+        {
+            _currentNetworkInfo = NetworkUtils.GetNetworkInfo();
+            _currentExternalInfo = null;
+
+            var net = _currentNetworkInfo;
+
+            CountryCode.Text = "";
+            IpTextlocal.Text = LocalizationManager.GetString(StringKeys.LocalIpLabelFormat, net.IP ?? "0.0.0.0");
+            MAC.Text = LocalizationManager.GetString(StringKeys.MacAddressLabelFormat, net.MAC);
+            PortText.Text = LocalizationManager.GetString(StringKeys.PortLabelFormat, 5055);
+            InterfaceTypeText.Text = LocalizationManager.GetString(StringKeys.InterfaceLabelFormat, net.Type);
+
+            IpValue.Text = waiting
+                ? LocalizationManager.GetString(StringKeys.WaitingForNetwork)
+                : LocalizationManager.GetString(StringKeys.NoNetwork);
+            IpValue.Foreground = waiting ? Brushes.Gray : Brushes.Red;
         }
 
         private bool IsBadIp(string ip)
@@ -280,80 +309,200 @@ namespace PCRemote.WPF
             catch (Exception ex)
             {
                 _logger.LogError($"Network refresh failed: {ex}");
-                MessageBox.Show("Не удалось обновить сетевую информацию.");
+                ShowAppMessage(LocalizationManager.GetString(StringKeys.NetworkRefreshFailedMessage));
             }
         }
 
         private async void RestartService_Click(object sender, RoutedEventArgs e)
         {
+            await ExecutePrimaryServiceActionAsync();
+        }
+
+        private async void StopService_Click(object sender, RoutedEventArgs e)
+        {
+            var before = ServiceLifecycleManager.GetSnapshot();
+
+            if (before.State != ServiceLifecycleState.Running)
+            {
+                CheckServiceStatus();
+                return;
+            }
+
             try
             {
-                CurrentServiceState = ServiceState.Restarting;
-                UpdateLocalStatusUI();
-                ServiceStatusChanged?.Invoke();
+                _logger.Log(
+                    $"Stop service UI command scheduled. State={before.State}; Status={before.Status}; StartType={before.StartType}.");
 
-                await Task.Run(() => RunElevated("restart-service"));
+                await RunElevatedAsync("stop-service");
+                await Task.Delay(300);
 
-                await Task.Delay(1500);
+                CheckServiceStatus();
+
+                var after = ServiceLifecycleManager.GetSnapshot();
+                if (after.State == ServiceLifecycleState.Running)
+                {
+                    _logger.LogError(
+                        $"Stop service finished unexpectedly. Final state={after.State}; Status={after.Status}; StartType={after.StartType}.");
+                    ShowAppMessage(LocalizationManager.GetString(StringKeys.ServiceStopFailedMessage));
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Stop service failed: {ex}");
+                ShowAppMessage(LocalizationManager.GetString(StringKeys.ServiceStopFailedMessage));
                 CheckServiceStatus();
             }
-            catch (Exception ex)
-            {
-                _logger.LogError($"Restart service failed: {ex}");
-                MessageBox.Show("Не удалось перезапустить службу.");
-            }
         }
 
-        private void StopService_Click(object sender, RoutedEventArgs e)
+        private async Task ExecutePrimaryServiceActionAsync()
         {
-            RunElevated("stop-service");
-        }
-        private void RunElevated(string argument)
-        {
+            var before = ServiceLifecycleManager.GetSnapshot();
+
+            if (!before.IsInstalled)
+            {
+                CurrentServiceState = ServiceLifecycleState.Unknown;
+                UpdateLocalStatusUI();
+                ServiceStatusChanged?.Invoke();
+                ShowAppInfo(LocalizationManager.GetString(StringKeys.ServiceNotInstalledActionMessage));
+                return;
+            }
+
+            var actionText = GetPrimaryServiceActionText(before.State);
+            _logger.Log(
+                $"Primary service UI command scheduled. ActionText={actionText}; State={before.State}; Status={before.Status}; StartType={before.StartType}.");
+
+            _isServiceActionInProgress = true;
+            CurrentServiceState = before.State == ServiceLifecycleState.Running
+                ? ServiceLifecycleState.Restarting
+                : ServiceLifecycleState.Starting;
+            UpdateLocalStatusUI();
+            ServiceStatusChanged?.Invoke();
+
+            var commandCompleted = false;
+
             try
             {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = Process.GetCurrentProcess().MainModule!.FileName!,
-                    Arguments = argument,
-                    Verb = "runas",
-                    UseShellExecute = true
-                };
-
-                Process.Start(psi);
+                await RunElevatedAsync("restart-service");
+                commandCompleted = true;
+                await Task.Delay(300);
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                _logger.LogError($"Primary service action canceled by user: {ex}");
+                ShowAppWarning(LocalizationManager.GetString(StringKeys.AdminRequiredMessage));
+                return;
             }
             catch (Exception ex)
             {
-                _logger.LogError($"Elevated command failed: {argument} | {ex}");
-                MessageBox.Show("Требуются права администратора.");
+                _logger.LogError($"Primary service action failed before verification: {ex}");
+            }
+            finally
+            {
+                _isServiceActionInProgress = false;
+            }
+
+            CheckServiceStatus();
+
+            var after = ServiceLifecycleManager.GetSnapshot();
+            if (!commandCompleted)
+            {
+                var failureKey = before.State == ServiceLifecycleState.Running
+                    ? StringKeys.ServiceRestartFailedMessage
+                    : StringKeys.ServiceStartFailedMessage;
+                ShowAppMessage(LocalizationManager.GetString(failureKey));
+                return;
+            }
+
+            if (after.State != ServiceLifecycleState.Running)
+            {
+                _logger.LogError(
+                    $"Primary service action failed. Before={before.State}/{before.Status}/{before.StartType}; After={after.State}/{after.Status}/{after.StartType}.");
+
+                if (after.State == ServiceLifecycleState.Disabled)
+                {
+                    ShowAppMessage(LocalizationManager.GetString(StringKeys.ServiceDisabledActionFailedMessage));
+                    return;
+                }
+
+                var failureKey = before.State == ServiceLifecycleState.Running
+                    ? StringKeys.ServiceRestartFailedMessage
+                    : StringKeys.ServiceStartFailedMessage;
+
+                ShowAppMessage(LocalizationManager.GetString(failureKey));
             }
         }
-        private void ShowQr_Click(object sender, RoutedEventArgs e)
+
+        private async Task RunElevatedAsync(string argument)
         {
+            var psi = new ProcessStartInfo
+            {
+                FileName = Process.GetCurrentProcess().MainModule!.FileName!,
+                Arguments = argument,
+                Verb = "runas",
+                UseShellExecute = true
+            };
+
+            using var process = Process.Start(psi)
+                ?? throw new InvalidOperationException("Failed to start elevated process.");
+
+            await process.WaitForExitAsync();
+
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException($"Elevated process failed with exit code {process.ExitCode}.");
+        }
+        private async void ShowQr_Click(object sender, RoutedEventArgs e)
+        {
+            if (!IsSecurityServiceAvailable())
+            {
+                ShowAppWarning(LocalizationManager.GetString(StringKeys.SecurityServiceUnavailableMessage));
+                return;
+            }
+
             try
             {
                 string ip = IpValue.Text;
 
-                if (string.IsNullOrWhiteSpace(ip) || ip == "недоступен" || ip == "ожидание сети..." || ip == "нет сети")
+                if (string.IsNullOrWhiteSpace(ip)
+                    || ip == LocalizationManager.GetString(StringKeys.ExternalIpUnavailableState)
+                    || ip == LocalizationManager.GetString(StringKeys.WaitingForNetwork)
+                    || ip == LocalizationManager.GetString(StringKeys.NoNetwork))
                 {
-                    MessageBox.Show("Внешний IP недоступен.");
+                    ShowAppInfo(LocalizationManager.GetString(StringKeys.ExternalIpUnavailableMessage));
                     return;
                 }
 
-                var qr = new QrWindow(ip, 5055);
-                qr.Owner = this;
-                qr.ShowDialog();
+                var net = NetworkUtils.GetNetworkInfo();
+                var pairingSession = await ServiceControlClient.BeginPairingAsync(PairingWindowDurationSeconds);
+
+                try
+                {
+                    QrWindowManager.ShowDialog(this, ip, net.IP, net.LocalIps, net.MAC, 5055, pairingSession);
+                }
+                finally
+                {
+                    try
+                    {
+                        await ServiceControlClient.EndPairingAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError($"End pairing failed after QR window close: {ex}");
+                    }
+                }
+
+                await RefreshTrustedDevicesAsync();
             }
             catch (Exception ex)
             {
                 _logger.LogError($"Show QR failed: {ex}");
-                MessageBox.Show("Не удалось открыть окно QR. Проверьте, запущена ли служба и доступны ли файлы безопасности.");
+                ShowAppMessage(LocalizationManager.GetString(StringKeys.SecurityOperationFailedMessage));
             }
         }
 
         private void Window_Closed(object sender, EventArgs e)
         {
             _statusTimer.Stop();
+            LocalizationManager.LanguageChanged -= OnLanguageChanged;
         }
         private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
         {
@@ -374,10 +523,27 @@ namespace PCRemote.WPF
         {
             try
             {
-                var path = System.IO.Path.Combine(
+                var assetsDirectory = System.IO.Path.Combine(
                     AppDomain.CurrentDomain.BaseDirectory,
-                    "Assets",
-                    "guide.html");
+                    "Assets");
+
+                var preferredFile = LocalizationManager.GetCurrentLanguage() == AppLanguage.Russian
+                    ? "index.ru.html"
+                    : "index.en.html";
+
+                var fallbackFile = preferredFile == "index.ru.html"
+                    ? "index.en.html"
+                    : "index.ru.html";
+
+                var preferredPath = System.IO.Path.Combine(assetsDirectory, preferredFile);
+                var fallbackPath = System.IO.Path.Combine(assetsDirectory, fallbackFile);
+
+                var path = File.Exists(preferredPath)
+                    ? preferredPath
+                    : fallbackPath;
+
+                if (!File.Exists(path))
+                    throw new FileNotFoundException("Guide HTML file was not found.", preferredPath);
 
                 Process.Start(new ProcessStartInfo
                 {
@@ -388,7 +554,7 @@ namespace PCRemote.WPF
             catch (Exception ex)
             {
                 _logger.LogError($"Open guide failed: {ex}");
-                MessageBox.Show("Не удалось открыть справку.");
+                ShowAppMessage(LocalizationManager.GetString(StringKeys.GuideOpenFailedMessage));
             }
         }
 
@@ -402,19 +568,188 @@ namespace PCRemote.WPF
 
             base.OnClosing(e);
         }
-        public string GetServiceStatusText()
+
+        private void OpenLanguageWindow_Click(object sender, RoutedEventArgs e)
         {
+            var languageWindow = new LanguageWindow
+            {
+                Owner = this
+            };
+
+            languageWindow.ShowDialog();
+        }
+
+        private async void ResetPairings_Click(object sender, RoutedEventArgs e)
+        {
+            if (!IsSecurityServiceAvailable())
+            {
+                ShowAppWarning(LocalizationManager.GetString(StringKeys.SecurityServiceUnavailableMessage));
+                return;
+            }
+
+            var confirmation = ShowAppConfirmation(
+                LocalizationManager.GetString(StringKeys.ResetPairingsConfirmation),
+                LocalizationManager.GetString(StringKeys.OkButton));
+
+            if (!confirmation)
+                return;
+
             try
             {
-                using var sc = new ServiceController("PCRemoteService");
-                return sc.Status == ServiceControllerStatus.Running
-                    ? "Работает"
-                    : "Остановлена";
+                await ServiceControlClient.ResetSecurityAsync();
+                await RefreshTrustedDevicesAsync();
             }
-            catch
+            catch (Exception ex)
             {
-                return "Не установлена";
+                _logger.LogError($"Reset pairings failed: {ex}");
+                ShowAppMessage(LocalizationManager.GetString(StringKeys.SecurityOperationFailedMessage));
             }
+        }
+
+        internal async Task RefreshTrustedDevicesAsync()
+        {
+            if (!IsSecurityServiceAvailable())
+            {
+                _trustedDevices = [];
+                BindTrustedDevices();
+                return;
+            }
+
+            try
+            {
+                _trustedDevices = (await ServiceControlClient.GetTrustedDevicesAsync())
+                    .OrderByDescending(device => device.LastSeenAtUtc)
+                    .ThenBy(device => device.DeviceName, StringComparer.CurrentCultureIgnoreCase)
+                    .ToList();
+
+                BindTrustedDevices();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Refresh trusted devices failed: {ex}");
+                _trustedDevices = [];
+                BindTrustedDevices();
+            }
+        }
+
+        private void BindTrustedDevices()
+        {
+            Dispatcher.Invoke(() =>
+            {
+                var items = _trustedDevices
+                    .Select(device => new TrustedDeviceListItem(
+                        device.DeviceId,
+                        device.DeviceName,
+                        FormatUtc(device.CreatedAtUtc),
+                        FormatUtc(device.LastSeenAtUtc),
+                        LocalizationManager.GetString(StringKeys.RemoveDeviceButton)))
+                    .ToList();
+
+                TrustedDevicesList.ItemsSource = items;
+                TrustedDevicesEmptyText.Text = LocalizationManager.GetString(StringKeys.TrustedDevicesEmptyState);
+                TrustedDevicesEmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                TrustedDevicesList.Visibility = items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            });
+        }
+
+        private static string FormatUtc(DateTime value)
+        {
+            if (value == default)
+                return "—";
+
+            return value.ToLocalTime().ToString("g");
+        }
+
+        private async void RemoveTrustedDevice_Click(object sender, RoutedEventArgs e)
+        {
+            if (!IsSecurityServiceAvailable())
+            {
+                ShowAppWarning(LocalizationManager.GetString(StringKeys.SecurityServiceUnavailableMessage));
+                return;
+            }
+
+            if (sender is not System.Windows.Controls.Button button || button.Tag is not string deviceId)
+                return;
+
+            var deviceName = (button.DataContext as TrustedDeviceListItem)?.DeviceName ?? deviceId;
+            var confirmation = ShowAppConfirmation(
+                LocalizationManager.GetString(StringKeys.RemoveDeviceConfirmationFormat, deviceName),
+                LocalizationManager.GetString(StringKeys.RemoveDeviceButton));
+
+            if (!confirmation)
+                return;
+
+            try
+            {
+                await ServiceControlClient.RemoveTrustedDeviceAsync(deviceId);
+                await RefreshTrustedDevicesAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Remove trusted device failed for {deviceId}: {ex}");
+                ShowAppMessage(LocalizationManager.GetString(StringKeys.SecurityOperationFailedMessage));
+            }
+        }
+
+        private bool IsSecurityServiceAvailable()
+        {
+            return ServiceLifecycleManager.GetSnapshot().State == ServiceLifecycleState.Running;
+        }
+
+        private void ApplyLocalization()
+        {
+            Title = LocalizationManager.GetString(StringKeys.ProductName);
+            WindowTitleText.Text = LocalizationManager.GetString(StringKeys.ProductName);
+            LanguageButton.ToolTip = LocalizationManager.GetString(StringKeys.LanguageButtonToolTip);
+            GuideButton.ToolTip = LocalizationManager.GetString(StringKeys.GuideButtonToolTip);
+            if (_trayIcon != null)
+                _trayIcon.Text = LocalizationManager.GetString(StringKeys.ProductName);
+
+            ServiceStatusSectionTitleText.Text = LocalizationManager.GetString(StringKeys.ServiceStatusSectionTitle);
+            NetworkSectionTitleText.Text = LocalizationManager.GetString(StringKeys.NetworkSectionTitle);
+            SecuritySectionTitleText.Text = LocalizationManager.GetString(StringKeys.SecuritySectionTitle);
+            ExternalIpLabelRun.Text = LocalizationManager.GetString(StringKeys.ExternalIpLabel);
+            RefreshNetworkActionText.Text = LocalizationManager.GetString(StringKeys.RefreshAction);
+            ShowQrButton.Content = LocalizationManager.GetString(StringKeys.ShowQrButton);
+            ResetPairingsButton.Content = LocalizationManager.GetString(StringKeys.ResetPairingsButton);
+            PairingWindowNoticeText.Text = LocalizationManager.GetString(StringKeys.PairingWindowNotice);
+            TrustedDevicesSectionTitleText.Text = LocalizationManager.GetString(StringKeys.TrustedDevicesSectionTitle);
+            DeviceNameHeaderText.Text = LocalizationManager.GetString(StringKeys.DeviceNameColumnHeader);
+            FirstPairedHeaderText.Text = LocalizationManager.GetString(StringKeys.FirstPairedColumnHeader);
+            LastAccessHeaderText.Text = LocalizationManager.GetString(StringKeys.LastAccessColumnHeader);
+
+            RefreshNetworkSectionLocalization();
+            UpdateLocalStatusUI();
+            BindTrustedDevices();
+        }
+
+        private void RefreshNetworkSectionLocalization()
+        {
+            if (_isRefreshingNetwork && _currentNetworkInfo == null)
+            {
+                RenderNetworkPlaceholder(waiting: true);
+                return;
+            }
+
+            var net = _currentNetworkInfo ?? NetworkUtils.GetNetworkInfo();
+
+            if (_networkReady && _currentExternalInfo is not null && !string.IsNullOrWhiteSpace(_currentExternalInfo.query))
+            {
+                RenderNetworkData(net, _currentExternalInfo);
+                return;
+            }
+
+            RenderNetworkPlaceholder(waiting: _isRefreshingNetwork);
+        }
+
+        private void OnLanguageChanged(object? sender, EventArgs e)
+        {
+            Dispatcher.Invoke(ApplyLocalization);
+        }
+
+        public string GetServiceStatusText()
+        {
+            return GetServiceStatusText(CurrentServiceState);
         }
         private void ShowTrayMenu()
         {
@@ -444,25 +779,7 @@ namespace PCRemote.WPF
         }
         public async void RestartServiceFromTray()
         {
-            try
-            {
-                CurrentServiceState = ServiceState.Restarting;
-
-                _statusTimer.Interval = TimeSpan.FromMilliseconds(500);
-
-                UpdateLocalStatusUI();
-                ServiceStatusChanged?.Invoke();
-
-                RunElevated("restart-service");
-
-                await Task.Delay(2000);
-
-                CheckServiceStatus();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError($"Restart service from tray failed: {ex}");
-            }
+            await ExecutePrimaryServiceActionAsync();
         }
         public void ExitApplicationFromTray()
         {
@@ -471,41 +788,131 @@ namespace PCRemote.WPF
             _trayIcon.Dispose();
             System.Windows.Application.Current.Shutdown();
         }
-        public enum ServiceState
+        internal ServiceLifecycleState CurrentServiceState { get; private set; }
+
+        public string GetPrimaryServiceActionText()
         {
-            Unknown,
-            Running,
-            Stopped,
-            Restarting
+            return GetPrimaryServiceActionText(CurrentServiceState);
         }
-        public ServiceState CurrentServiceState { get; private set; }
+
+        public bool CanExecutePrimaryServiceAction()
+        {
+            return CurrentServiceState is not ServiceLifecycleState.Unknown
+                and not ServiceLifecycleState.Starting
+                and not ServiceLifecycleState.Restarting;
+        }
+
+        public bool CanStopService()
+        {
+            return CurrentServiceState == ServiceLifecycleState.Running;
+        }
+
         private void UpdateLocalStatusUI()
         {
             Dispatcher.Invoke(() =>
             {
                 switch (CurrentServiceState)
                 {
-                    case ServiceState.Running:
-                        ServiceStatusText.Text = "Работает";
+                    case ServiceLifecycleState.Running:
+                        ServiceStatusText.Text = GetServiceStatusText(CurrentServiceState);
                         StatusDot.Fill = Brushes.LimeGreen;
                         break;
 
-                    case ServiceState.Stopped:
-                        ServiceStatusText.Text = "Остановлена";
+                    case ServiceLifecycleState.Stopped:
+                        ServiceStatusText.Text = GetServiceStatusText(CurrentServiceState);
                         StatusDot.Fill = Brushes.Red;
                         break;
 
-                    case ServiceState.Restarting:
-                        ServiceStatusText.Text = "Перезапуск службы...";
+                    case ServiceLifecycleState.Disabled:
+                        ServiceStatusText.Text = GetServiceStatusText(CurrentServiceState);
+                        StatusDot.Fill = Brushes.OrangeRed;
+                        break;
+
+                    case ServiceLifecycleState.Starting:
+                    case ServiceLifecycleState.Restarting:
+                        ServiceStatusText.Text = GetServiceStatusText(CurrentServiceState);
                         StatusDot.Fill = Brushes.Orange;
                         break;
 
                     default:
-                        ServiceStatusText.Text = "Служба не установлена";
+                        ServiceStatusText.Text = GetServiceStatusText(CurrentServiceState);
                         StatusDot.Fill = Brushes.Gray;
                         break;
                 }
+
+                RestartServiceButton.Content = GetPrimaryServiceActionText(CurrentServiceState);
+                RestartServiceButton.IsEnabled = CanExecutePrimaryServiceAction();
+                StopServiceButton.Content = LocalizationManager.GetString(StringKeys.StopButton);
+                StopServiceButton.IsEnabled = CanStopService();
             });
         }
+
+        private string GetServiceStatusText(ServiceLifecycleState state)
+        {
+            return state switch
+            {
+                ServiceLifecycleState.Running => LocalizationManager.GetString(StringKeys.ServiceStatusRunning),
+                ServiceLifecycleState.Stopped => LocalizationManager.GetString(StringKeys.ServiceStatusStopped),
+                ServiceLifecycleState.Disabled => LocalizationManager.GetString(StringKeys.ServiceStatusDisabled),
+                ServiceLifecycleState.Starting => LocalizationManager.GetString(StringKeys.ServiceStatusStarting),
+                ServiceLifecycleState.Restarting => LocalizationManager.GetString(StringKeys.ServiceStatusRestarting),
+                _ => LocalizationManager.GetString(StringKeys.ServiceStatusNotInstalled)
+            };
+        }
+
+        private string GetPrimaryServiceActionText(ServiceLifecycleState state)
+        {
+            return state == ServiceLifecycleState.Running || state == ServiceLifecycleState.Restarting
+                ? LocalizationManager.GetString(StringKeys.RestartButton)
+                : LocalizationManager.GetString(StringKeys.StartButton);
+        }
+
+        private void ShowAppMessage(string message)
+        {
+            PromptDialogWindow.ShowMessage(
+                this,
+                LocalizationManager.GetString(StringKeys.ProductName),
+                message,
+                LocalizationManager.GetString(StringKeys.OkButton),
+                PromptDialogKind.Error);
+        }
+
+        private void ShowAppInfo(string message)
+        {
+            PromptDialogWindow.ShowMessage(
+                this,
+                LocalizationManager.GetString(StringKeys.ProductName),
+                message,
+                LocalizationManager.GetString(StringKeys.OkButton),
+                PromptDialogKind.Info);
+        }
+
+        private void ShowAppWarning(string message)
+        {
+            PromptDialogWindow.ShowMessage(
+                this,
+                LocalizationManager.GetString(StringKeys.ProductName),
+                message,
+                LocalizationManager.GetString(StringKeys.OkButton),
+                PromptDialogKind.Warning);
+        }
+
+        private bool ShowAppConfirmation(string message, string primaryButtonText)
+        {
+            return PromptDialogWindow.ShowConfirmation(
+                this,
+                LocalizationManager.GetString(StringKeys.ProductName),
+                message,
+                primaryButtonText,
+                LocalizationManager.GetString(StringKeys.CancelButton),
+                PromptDialogKind.Warning);
+        }
+
+        private sealed record TrustedDeviceListItem(
+            string DeviceId,
+            string DeviceName,
+            string CreatedAtText,
+            string LastSeenText,
+            string RemoveButtonText);
     }
 }

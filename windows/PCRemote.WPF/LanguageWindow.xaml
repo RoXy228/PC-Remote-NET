@@ -30,7 +30,7 @@
                     <ControlTemplate TargetType="ComboBoxItem">
                         <Border x:Name="ItemBorder"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="8"
+                                CornerRadius="10"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter />
                         </Border>
@@ -63,7 +63,7 @@
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="10"
+                                    CornerRadius="12"
                                     ClipToBounds="True">
                                 <Grid Background="Transparent">
                                     <Grid.ColumnDefinitions>
@@ -87,7 +87,7 @@
                                         <ToggleButton.Template>
                                             <ControlTemplate TargetType="ToggleButton">
                                                 <Border Background="Transparent"
-                                                        CornerRadius="10">
+                                                        CornerRadius="12">
                                                     <Path x:Name="Arrow"
                                                           Margin="0,0,12,0"
                                                           VerticalAlignment="Center"
@@ -126,7 +126,7 @@
                                     <Border Background="{StaticResource LanguageComboPopup}"
                                             BorderBrush="{StaticResource LanguageComboBorder}"
                                             BorderThickness="1"
-                                            CornerRadius="10"
+                                            CornerRadius="12"
                                             ClipToBounds="True">
                                         <ScrollViewer Background="Transparent"
                                                       Padding="3">
@@ -158,15 +158,15 @@
           Background="Transparent">
         <Border x:Name="Card"
                 Background="{StaticResource BgPanel}"
-                CornerRadius="18"
-                Padding="28"
-                Width="420"
+                CornerRadius="20"
+                Padding="30"
+                Width="430"
                 SnapsToDevicePixels="True">
 
             <Border.Effect>
-                <DropShadowEffect BlurRadius="36"
+                <DropShadowEffect BlurRadius="32"
                                   ShadowDepth="0"
-                                  Opacity="0.24"
+                                  Opacity="0.26"
                                   Color="#000000" />
             </Border.Effect>
 

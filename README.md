@@ -160,12 +160,12 @@ QR-окно больше не держит регистрацию постоян
 
 Обычному пользователю правильнее скачивать готовые сборки через GitHub Releases, а не собирать проект вручную.
 
-Актуальные файлы релиза `v1.2.0`:
+Актуальные версии по платформам:
 
 - Android: [PC Remote NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PC.Remote.NET.apk) примерно `31.5 MB`
-- Windows: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PCRemoteSetup.exe) примерно `68.3 MB`
+- Windows 1.3.0: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.3.0/PCRemoteSetup.exe) примерно `68.3 MB`
 
-Страница релиза: [v1.2.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.2.0)
+Страницы релизов: Android — [v1.2.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.2.0), Windows — [v1.3.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.3.0).
 
 ---
 
@@ -329,9 +329,9 @@ The user does not need to understand the source code. The important part is simp
 
 For normal users, the correct way to get the app is through GitHub Releases rather than building it manually.
 
-Current files for release `v1.2.0`:
+Current versions by platform:
 
 - Android: [PC Remote NET.apk](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PC.Remote.NET.apk) about `31.5 MB`
-- Windows: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.2.0/PCRemoteSetup.exe) about `68.3 MB`
+- Windows 1.3.0: [PCRemoteSetup.exe](https://github.com/RoXy228/PC-Remote-NET/releases/download/v1.3.0/PCRemoteSetup.exe) about `68.3 MB`
 
-Release page: [v1.2.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.2.0)
+Release pages: Android — [v1.2.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.2.0), Windows — [v1.3.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.3.0).

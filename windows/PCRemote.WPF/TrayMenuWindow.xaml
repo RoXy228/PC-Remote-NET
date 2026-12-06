@@ -13,9 +13,16 @@
 
     <Border x:Name="Card"
             Background="{StaticResource BgPanel}"
-            CornerRadius="12"
-            Padding="15"
+            CornerRadius="20"
+            Padding="18"
             RenderTransformOrigin="0.5,0.5">
+
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28"
+                              ShadowDepth="0"
+                              Opacity="0.28"
+                              Color="#000000" />
+        </Border.Effect>
 
         <Border.RenderTransform>
             <TransformGroup>
@@ -28,7 +35,7 @@
         </Border.RenderTransform>
 
         <StackPanel Width="240"
-                    Margin="10">
+                    Margin="8">
             <TextBlock x:Name="ProductNameText"
                        FontWeight="SemiBold"
                        FontSize="14"

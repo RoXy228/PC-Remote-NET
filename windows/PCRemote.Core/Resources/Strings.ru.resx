@@ -17,8 +17,11 @@
   <data name="ServiceStatusChecking" xml:space="preserve"><value>Проверка...</value></data>
   <data name="ServiceStatusRunning" xml:space="preserve"><value>Работает</value></data>
   <data name="ServiceStatusStopped" xml:space="preserve"><value>Остановлена</value></data>
+  <data name="ServiceStatusDisabled" xml:space="preserve"><value>Отключена</value></data>
+  <data name="ServiceStatusStarting" xml:space="preserve"><value>Запуск службы...</value></data>
   <data name="ServiceStatusRestarting" xml:space="preserve"><value>Перезапуск службы...</value></data>
   <data name="ServiceStatusNotInstalled" xml:space="preserve"><value>Служба не установлена</value></data>
+  <data name="StartButton" xml:space="preserve"><value>Запустить</value></data>
   <data name="RestartButton" xml:space="preserve"><value>Перезапустить</value></data>
   <data name="StopButton" xml:space="preserve"><value>Остановить</value></data>
   <data name="NetworkSectionTitle" xml:space="preserve"><value>Сетевые параметры</value></data>
@@ -42,6 +45,9 @@
   <data name="ResetPairingsConfirmation" xml:space="preserve"><value>Все доверенные устройства будут удалены, а ключ привязки будет сгенерирован заново. Продолжить?</value></data>
   <data name="SecurityOperationFailedMessage" xml:space="preserve"><value>Не удалось выполнить операцию безопасности.</value></data>
   <data name="SecurityServiceUnavailableMessage" xml:space="preserve"><value>Служба PCRemote остановлена. Запустите или перезапустите её и попробуйте снова.</value></data>
+  <data name="NetworkRefreshFailedMessage" xml:space="preserve"><value>Не удалось обновить сетевую информацию.</value></data>
+  <data name="ServiceStopFailedMessage" xml:space="preserve"><value>Не удалось остановить службу. Подробности записаны в журнал PCRemote.</value></data>
+  <data name="GuideOpenFailedMessage" xml:space="preserve"><value>Не удалось открыть справку.</value></data>
   <data name="PairingTimeRemainingFormat" xml:space="preserve"><value>Привязка активна ещё {0}</value></data>
   <data name="GuideButtonToolTip" xml:space="preserve"><value>Открыть руководство</value></data>
   <data name="WaitingForNetwork" xml:space="preserve"><value>ожидание сети...</value></data>
@@ -49,7 +55,12 @@
   <data name="ExternalIpUnavailableState" xml:space="preserve"><value>недоступен</value></data>
   <data name="AdminRequiredMessage" xml:space="preserve"><value>Требуются права администратора.</value></data>
   <data name="ExternalIpUnavailableMessage" xml:space="preserve"><value>Внешний IP недоступен.</value></data>
+  <data name="ServiceStartFailedMessage" xml:space="preserve"><value>Не удалось запустить службу. Подробности записаны в журнал PCRemote.</value></data>
+  <data name="ServiceRestartFailedMessage" xml:space="preserve"><value>Не удалось перезапустить службу. Подробности записаны в журнал PCRemote.</value></data>
+  <data name="ServiceDisabledActionFailedMessage" xml:space="preserve"><value>Служба отключена в Windows и не была восстановлена автоматически. Проверьте службы Windows и попробуйте снова.</value></data>
+  <data name="ServiceNotInstalledActionMessage" xml:space="preserve"><value>Служба PCRemote не установлена или недоступна.</value></data>
   <data name="TrayOpenButton" xml:space="preserve"><value>Открыть</value></data>
+  <data name="TrayStartServiceButton" xml:space="preserve"><value>Запустить службу</value></data>
   <data name="TrayRestartServiceButton" xml:space="preserve"><value>Перезапустить службу</value></data>
   <data name="TrayExitButton" xml:space="preserve"><value>Завершить</value></data>
   <data name="TrayServiceStatusFormat" xml:space="preserve"><value>Служба: {0}</value></data>

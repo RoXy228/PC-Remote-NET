@@ -11,6 +11,7 @@ public static class QrWindowManager
         Window owner,
         string externalIp,
         string localIp,
+        IReadOnlyList<string> localIps,
         string mac,
         int port,
         PairingSessionInfo pairingSession)
@@ -18,7 +19,7 @@ public static class QrWindowManager
         if (_window != null)
             return false;
 
-        _window = new QrWindow(externalIp, localIp, mac, port, pairingSession)
+        _window = new QrWindow(externalIp, localIp, localIps, mac, port, pairingSession)
         {
             Owner = owner
         };

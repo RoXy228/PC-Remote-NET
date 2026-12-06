@@ -4,8 +4,8 @@ namespace PCRemote.Core.Security;
 
 public class NonceManager
 {
-    private const int MaxNonces = 5000;
-    private const int TtlSeconds = 60;
+    private const int MaxNonces = 20000;
+    private const int TtlSeconds = 15 * 60;
 
     private readonly ConcurrentDictionary<string, long> _usedNonces = new();
 

@@ -7,8 +7,11 @@ public static class StringKeys
     public const string ServiceStatusChecking = nameof(ServiceStatusChecking);
     public const string ServiceStatusRunning = nameof(ServiceStatusRunning);
     public const string ServiceStatusStopped = nameof(ServiceStatusStopped);
+    public const string ServiceStatusDisabled = nameof(ServiceStatusDisabled);
+    public const string ServiceStatusStarting = nameof(ServiceStatusStarting);
     public const string ServiceStatusRestarting = nameof(ServiceStatusRestarting);
     public const string ServiceStatusNotInstalled = nameof(ServiceStatusNotInstalled);
+    public const string StartButton = nameof(StartButton);
     public const string RestartButton = nameof(RestartButton);
     public const string StopButton = nameof(StopButton);
     public const string NetworkSectionTitle = nameof(NetworkSectionTitle);
@@ -32,6 +35,9 @@ public static class StringKeys
     public const string ResetPairingsConfirmation = nameof(ResetPairingsConfirmation);
     public const string SecurityOperationFailedMessage = nameof(SecurityOperationFailedMessage);
     public const string SecurityServiceUnavailableMessage = nameof(SecurityServiceUnavailableMessage);
+    public const string NetworkRefreshFailedMessage = nameof(NetworkRefreshFailedMessage);
+    public const string ServiceStopFailedMessage = nameof(ServiceStopFailedMessage);
+    public const string GuideOpenFailedMessage = nameof(GuideOpenFailedMessage);
     public const string PairingTimeRemainingFormat = nameof(PairingTimeRemainingFormat);
     public const string GuideButtonToolTip = nameof(GuideButtonToolTip);
     public const string WaitingForNetwork = nameof(WaitingForNetwork);
@@ -39,7 +45,12 @@ public static class StringKeys
     public const string ExternalIpUnavailableState = nameof(ExternalIpUnavailableState);
     public const string AdminRequiredMessage = nameof(AdminRequiredMessage);
     public const string ExternalIpUnavailableMessage = nameof(ExternalIpUnavailableMessage);
+    public const string ServiceStartFailedMessage = nameof(ServiceStartFailedMessage);
+    public const string ServiceRestartFailedMessage = nameof(ServiceRestartFailedMessage);
+    public const string ServiceDisabledActionFailedMessage = nameof(ServiceDisabledActionFailedMessage);
+    public const string ServiceNotInstalledActionMessage = nameof(ServiceNotInstalledActionMessage);
     public const string TrayOpenButton = nameof(TrayOpenButton);
+    public const string TrayStartServiceButton = nameof(TrayStartServiceButton);
     public const string TrayRestartServiceButton = nameof(TrayRestartServiceButton);
     public const string TrayExitButton = nameof(TrayExitButton);
     public const string TrayServiceStatusFormat = nameof(TrayServiceStatusFormat);

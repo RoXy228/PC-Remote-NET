@@ -26,7 +26,6 @@ public partial class TrayMenuWindow : Window
     {
         ProductNameText.Text = LocalizationManager.GetString(StringKeys.ProductName);
         OpenButton.Content = LocalizationManager.GetString(StringKeys.TrayOpenButton);
-        RestartButton.Content = LocalizationManager.GetString(StringKeys.TrayRestartServiceButton);
         ExitButton.Content = LocalizationManager.GetString(StringKeys.TrayExitButton);
         UpdateStatus();
     }
@@ -38,6 +37,9 @@ public partial class TrayMenuWindow : Window
             ServiceStatusText.Text = LocalizationManager.GetString(
                 StringKeys.TrayServiceStatusFormat,
                 _main.GetServiceStatusText());
+
+            RestartButton.Content = _main.GetPrimaryServiceActionText();
+            RestartButton.IsEnabled = _main.CanExecutePrimaryServiceAction();
         });
     }
 
@@ -51,7 +53,7 @@ public partial class TrayMenuWindow : Window
     {
         ServiceStatusText.Text = LocalizationManager.GetString(
             StringKeys.TrayServiceStatusFormat,
-            LocalizationManager.GetString(StringKeys.ServiceStatusRestarting));
+            _main.GetServiceStatusText());
 
         _main.RestartServiceFromTray();
         await Task.Delay(1500);

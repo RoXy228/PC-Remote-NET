@@ -7,4 +7,6 @@ public class ServiceControlRequest
     public string? DeviceId { get; set; }
 
     public int DurationSeconds { get; set; }
+
+    public string? Data { get; set; }
 }
