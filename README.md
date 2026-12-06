@@ -167,6 +167,12 @@ QR-окно больше не держит регистрацию постоян
 
 Страницы релизов: Android — [v1.2.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.2.0), Windows — [v1.3.0](https://github.com/RoXy228/PC-Remote-NET/releases/tag/v1.3.0).
 
+## Сообщество
+
+Основное приложение для Windows и Android — [PC Remote NET](https://github.com/RoXy228/PC-Remote-NET).
+
+📣 Новости проекта · 💬 Вопросы и поддержка · 📦 Файлы и загрузки — [сообщество PC Remote в Telegram](https://t.me/+cNiiLFuGbSU0OTg6).
+
 ---
 
 ## EN
