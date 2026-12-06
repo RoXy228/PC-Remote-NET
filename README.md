@@ -169,7 +169,7 @@ QR-окно больше не держит регистрацию постоян
 
 ## Сообщество
 
-Основное приложение для Windows и Android — [PC Remote NET](https://github.com/RoXy228/PC-Remote-NET).
+Плагин в Home Assistant для интеграции Алисы [ссылОчка](https://github.com/RoXy228/PC-Remote-NET-Plugin-Home-Assistant).
 
 📣 Новости проекта · 💬 Вопросы и поддержка · 📦 Файлы и загрузки — [сообщество PC Remote в Telegram](https://t.me/+cNiiLFuGbSU0OTg6).
 
